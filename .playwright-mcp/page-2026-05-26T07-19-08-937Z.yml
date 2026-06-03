@@ -1,0 +1,83 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: TTB
+      - generic [ref=e6]: Test Test Bankası
+    - generic [ref=e7]:
+      - generic [ref=e8]: Kerem Test
+      - button "Çıkış" [ref=e9] [cursor=pointer]:
+        - generic: 
+        - generic [ref=e10]: Çıkış
+  - generic [ref=e11]:
+    - navigation [ref=e12]:
+      - list [ref=e13]:
+        - listitem [ref=e14]:
+          - link " Ana Sayfa" [ref=e15] [cursor=pointer]:
+            - /url: /dashboard
+            - generic [ref=e16]: 
+            - text: Ana Sayfa
+        - listitem [ref=e17]:
+          - link " Hesaplarım" [ref=e18] [cursor=pointer]:
+            - /url: /accounts
+            - generic [ref=e19]: 
+            - text: Hesaplarım
+        - listitem [ref=e20]:
+          - link " Hesap Aç" [ref=e21] [cursor=pointer]:
+            - /url: /accounts/open
+            - generic [ref=e22]: 
+            - text: Hesap Aç
+        - listitem [ref=e23]:
+          - link " Hesap Kapat" [ref=e24] [cursor=pointer]:
+            - /url: /accounts/close
+            - generic [ref=e25]: 
+            - text: Hesap Kapat
+        - listitem [ref=e26]:
+          - link " Para Transferi" [ref=e27] [cursor=pointer]:
+            - /url: /transfer
+            - generic [ref=e28]: 
+            - text: Para Transferi
+        - listitem [ref=e29]:
+          - link " Kredi Başvurusu" [ref=e30] [cursor=pointer]:
+            - /url: /loans/apply
+            - generic [ref=e31]: 
+            - text: Kredi Başvurusu
+      - generic [ref=e32]: Bu uygulama yalnızca demo ve test otomasyonu amaçlıdır. Gerçek bankacılık işlemi yapmaz.
+    - main [ref=e33]:
+      - generic [ref=e34]:
+        - generic [ref=e35]:
+          - heading "Hesap Aç" [level=2] [ref=e36]
+          - paragraph [ref=e37]: Yeni bir hesap açmak için aşağıdaki formu doldurunuz.
+        - generic [ref=e39]:
+          - generic [ref=e40]:
+            - generic [ref=e41]: Hesap Türü *
+            - generic [ref=e42] [cursor=pointer]:
+              - generic:
+                - textbox: Vadesiz
+              - generic:
+                - combobox:
+                  - option "Vadesiz" [selected]
+              - generic [ref=e43]: Vadesiz
+              - button "Hesap türü seçiniz" [ref=e44]:
+                - img [ref=e78]
+          - generic [ref=e47]:
+            - generic [ref=e48]: Para Birimi *
+            - generic [ref=e49] [cursor=pointer]:
+              - generic:
+                - textbox [active]: TRY - Türk Lirası
+              - generic:
+                - combobox:
+                  - option "TRY - Türk Lirası" [selected]
+              - generic [ref=e50]: TRY - Türk Lirası
+              - button "Para birimi seçiniz" [ref=e51]:
+                - img [ref=e93]
+          - generic [ref=e54]:
+            - generic [ref=e55]: Hesap Adı (İsteğe Bağlı)
+            - textbox "Hesap Adı (İsteğe Bağlı)" [ref=e56]:
+              - /placeholder: Hesaba bir isim verin
+          - generic [ref=e57]:
+            - checkbox "Hesap açma koşullarını kabul ediyorum. *" [ref=e59] [cursor=pointer]
+            - generic [ref=e62]: Hesap açma koşullarını kabul ediyorum. *
+          - button "Hesap Aç" [ref=e64] [cursor=pointer]:
+            - generic: 
+            - generic [ref=e65]: Hesap Aç
+      - generic [ref=e66]: © 2024 Test Test Bankası — Demo Uygulama

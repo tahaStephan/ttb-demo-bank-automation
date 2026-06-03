@@ -1,0 +1,209 @@
+- generic [ref=e2]:
+  - banner [ref=e27]:
+    - generic [ref=e28]:
+      - generic [ref=e29]: TTB
+      - generic [ref=e30]: Test Test Bankası
+    - generic [ref=e31]:
+      - generic [ref=e32]: Kerem Test
+      - button "Çıkış" [ref=e33] [cursor=pointer]:
+        - generic: 
+        - generic [ref=e34]: Çıkış
+  - generic [ref=e35]:
+    - navigation [ref=e36]:
+      - list [ref=e37]:
+        - listitem [ref=e38]:
+          - link " Ana Sayfa" [ref=e39] [cursor=pointer]:
+            - /url: /dashboard
+            - generic [ref=e40]: 
+            - text: Ana Sayfa
+        - listitem [ref=e41]:
+          - link " Hesaplarım" [active] [ref=e42] [cursor=pointer]:
+            - /url: /accounts
+            - generic [ref=e43]: 
+            - text: Hesaplarım
+        - listitem [ref=e44]:
+          - link " Hesap Aç" [ref=e45] [cursor=pointer]:
+            - /url: /accounts/open
+            - generic [ref=e46]: 
+            - text: Hesap Aç
+        - listitem [ref=e47]:
+          - link " Hesap Kapat" [ref=e48] [cursor=pointer]:
+            - /url: /accounts/close
+            - generic [ref=e49]: 
+            - text: Hesap Kapat
+        - listitem [ref=e50]:
+          - link " Para Transferi" [ref=e51] [cursor=pointer]:
+            - /url: /transfer
+            - generic [ref=e52]: 
+            - text: Para Transferi
+        - listitem [ref=e53]:
+          - link " Kredi Başvurusu" [ref=e54] [cursor=pointer]:
+            - /url: /loans/apply
+            - generic [ref=e55]: 
+            - text: Kredi Başvurusu
+      - generic [ref=e56]: Bu uygulama yalnızca demo ve test otomasyonu amaçlıdır. Gerçek bankacılık işlemi yapmaz.
+    - main [ref=e57]:
+      - generic [ref=e58]:
+        - generic [ref=e59]:
+          - generic [ref=e60]:
+            - heading "Hoş Geldiniz, Kerem Test" [level=2] [ref=e61]
+            - paragraph [ref=e62]: Hesap özetiniz aşağıda yer almaktadır.
+          - button "Yenile" [ref=e63] [cursor=pointer]:
+            - generic: 
+            - generic [ref=e64]: Yenile
+        - generic [ref=e66]:
+          - generic [ref=e67]:
+            - paragraph [ref=e68]: Toplam TRY Bakiye
+            - paragraph [ref=e69]: ₺125.000,00
+          - generic [ref=e70]:
+            - generic [ref=e71]:
+              - paragraph [ref=e72]: "6"
+              - paragraph [ref=e73]: Aktif Hesap
+            - generic [ref=e74]:
+              - paragraph [ref=e75]: "8"
+              - paragraph [ref=e76]: Toplam Hesap
+        - generic [ref=e77]:
+          - generic [ref=e78]:
+            - heading "Ana TL Vadesiz Hesap" [level=3] [ref=e79]
+            - generic [ref=e80]:
+              - generic [ref=e81]:
+                - generic [ref=e82]: 
+                - text: "10000001"
+              - generic [ref=e83]: TR120006200119000006672315
+              - generic [ref=e84]: Aktif
+              - generic [ref=e85]: Checking
+          - generic [ref=e86]:
+            - generic [ref=e87]: ₺25.000,00
+            - generic [ref=e88]: TRY
+          - generic [ref=e89]:
+            - button "" [ref=e90] [cursor=pointer]:
+              - generic: 
+            - button "" [ref=e91] [cursor=pointer]:
+              - generic: 
+        - generic [ref=e92]:
+          - generic [ref=e93]:
+            - heading "Boş TL Hesap" [level=3] [ref=e94]
+            - generic [ref=e95]:
+              - generic [ref=e96]:
+                - generic [ref=e97]: 
+                - text: "10000002"
+              - generic [ref=e98]: TR330006200519786457841326
+              - generic [ref=e99]: Aktif
+              - generic [ref=e100]: Checking
+          - generic [ref=e101]:
+            - generic [ref=e102]: ₺0,00
+            - generic [ref=e103]: TRY
+          - generic [ref=e104]:
+            - button "" [ref=e105] [cursor=pointer]:
+              - generic: 
+            - button "" [ref=e106] [cursor=pointer]:
+              - generic: 
+        - generic [ref=e107]:
+          - generic [ref=e108]:
+            - heading "EUR Döviz Hesabı" [level=3] [ref=e109]
+            - generic [ref=e110]:
+              - generic [ref=e111]:
+                - generic [ref=e112]: 
+                - text: "20000001"
+              - generic [ref=e113]: TR760006200119000006672316
+              - generic [ref=e114]: Aktif
+              - generic [ref=e115]: Foreign Currency
+          - generic [ref=e116]:
+            - generic [ref=e117]: €1.250,00
+            - generic [ref=e118]: EUR
+          - generic [ref=e119]:
+            - button "" [ref=e120] [cursor=pointer]:
+              - generic: 
+            - button "" [ref=e121] [cursor=pointer]:
+              - generic: 
+        - generic [ref=e122]:
+          - generic [ref=e123]:
+            - heading "USD Döviz Hesabı" [level=3] [ref=e124]
+            - generic [ref=e125]:
+              - generic [ref=e126]:
+                - generic [ref=e127]: 
+                - text: "30000001"
+              - generic [ref=e128]: TR450006200119000006672317
+              - generic [ref=e129]: Aktif
+              - generic [ref=e130]: Foreign Currency
+          - generic [ref=e131]:
+            - generic [ref=e132]: $3.400,00
+            - generic [ref=e133]: USD
+          - generic [ref=e134]:
+            - button "" [ref=e135] [cursor=pointer]:
+              - generic: 
+            - button "" [ref=e136] [cursor=pointer]:
+              - generic: 
+        - generic [ref=e137]:
+          - generic [ref=e138]:
+            - heading "Birikim TL Hesabı" [level=3] [ref=e139]
+            - generic [ref=e140]:
+              - generic [ref=e141]:
+                - generic [ref=e142]: 
+                - text: "40000001"
+              - generic [ref=e143]: TR980006200119000006672318
+              - generic [ref=e144]: Aktif
+              - generic [ref=e145]: Savings
+          - generic [ref=e146]:
+            - generic [ref=e147]: ₺100.000,00
+            - generic [ref=e148]: TRY
+          - generic [ref=e149]:
+            - button "" [ref=e150] [cursor=pointer]:
+              - generic: 
+            - button "" [ref=e151] [cursor=pointer]:
+              - generic: 
+        - generic [ref=e152]:
+          - generic [ref=e153]:
+            - heading "Boş EUR Hesap" [level=3] [ref=e154]
+            - generic [ref=e155]:
+              - generic [ref=e156]:
+                - generic [ref=e157]: 
+                - text: "20000002"
+              - generic [ref=e158]: TR210006200119000006672319
+              - generic [ref=e159]: Aktif
+              - generic [ref=e160]: Foreign Currency
+          - generic [ref=e161]:
+            - generic [ref=e162]: €0,00
+            - generic [ref=e163]: EUR
+          - generic [ref=e164]:
+            - button "" [ref=e165] [cursor=pointer]:
+              - generic: 
+            - button "" [ref=e166] [cursor=pointer]:
+              - generic: 
+        - generic [ref=e167]:
+          - generic [ref=e168]:
+            - heading "Taha" [level=3] [ref=e169]
+            - generic [ref=e170]:
+              - generic [ref=e171]:
+                - generic [ref=e172]: 
+                - text: "50000001"
+              - generic [ref=e173]: TR3.705918227405556e+23
+              - generic [ref=e174]: Kapalı
+              - generic [ref=e175]: Savings
+          - generic [ref=e176]:
+            - generic [ref=e177]: €0,00
+            - generic [ref=e178]: EUR
+          - generic [ref=e179]:
+            - button "" [ref=e180] [cursor=pointer]:
+              - generic: 
+            - button "" [ref=e181] [cursor=pointer]:
+              - generic: 
+        - generic [ref=e182]:
+          - generic [ref=e183]:
+            - heading "ayşe hesap" [level=3] [ref=e184]
+            - generic [ref=e185]:
+              - generic [ref=e186]:
+                - generic [ref=e187]: 
+                - text: "50000002"
+              - generic [ref=e188]: TR3.3102178135484004e+23
+              - generic [ref=e189]: Kapalı
+              - generic [ref=e190]: Savings
+          - generic [ref=e191]:
+            - generic [ref=e192]: €0,00
+            - generic [ref=e193]: EUR
+          - generic [ref=e194]:
+            - button "" [ref=e195] [cursor=pointer]:
+              - generic: 
+            - button "" [ref=e196] [cursor=pointer]:
+              - generic: 
+      - generic [ref=e197]: © 2024 Test Test Bankası — Demo Uygulama

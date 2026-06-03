@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E2E Test Otomasyon Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Inter', sans-serif; background: #0a0e1a; color: #e2e8f0; }
+
+/* ===== BACKGROUND ===== */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 30%, rgba(56, 30, 114, 0.5) 0%, transparent 70%),
+    radial-gradient(ellipse 70% 50% at 80% 70%, rgba(15, 50, 120, 0.4) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(100, 40, 180, 0.15) 0%, transparent 60%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* floating orbs */
+.orb {
+  position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.3; pointer-events: none; z-index: 0;
+  animation: orbFloat 12s ease-in-out infinite alternate;
+}
+.orb-1 { width: 400px; height: 400px; top: -100px; left: -100px; background: #6c3ecf; }
+.orb-2 { width: 350px; height: 350px; bottom: -80px; right: -80px; background: #1e40af; animation-delay: -4s; }
+.orb-3 { width: 250px; height: 250px; top: 50%; left: 60%; background: #7c3aed; animation-delay: -8s; }
+
+@keyframes orbFloat {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(30px, -20px) scale(1.1); }
+}
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar {
+  position: fixed; top: 0; left: 0; height: 3px; z-index: 1000;
+  background: linear-gradient(90deg, #6c3ecf, #3b82f6, #06b6d4);
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.5);
+}
+
+/* ===== SLIDE COUNTER ===== */
+.slide-counter {
+  position: fixed; bottom: 28px; right: 40px; z-index: 1000;
+  font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.5);
+  letter-spacing: 1px;
+}
+
+/* ===== NAV ARROWS ===== */
+.nav-arrow {
+  position: fixed; top: 50%; z-index: 1000; transform: translateY(-50%);
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px); color: rgba(255,255,255,0.5);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.3s; font-size: 18px;
+}
+.nav-arrow:hover { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.25); }
+.nav-arrow.left { left: 20px; }
+.nav-arrow.right { right: 20px; }
+
+/* ===== FOOTER ===== */
+.footer {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 999;
+  padding: 10px 40px; display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; color: rgba(255,255,255,0.3); letter-spacing: 0.5px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  background: rgba(10, 14, 26, 0.6); backdrop-filter: blur(10px);
+}
+
+/* ===== SLIDES CONTAINER ===== */
+.slides-container { position: relative; width: 100%; height: 100%; z-index: 1; }
+
+.slide {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 60px 80px 70px;
+  opacity: 0; visibility: hidden;
+  transform: translateX(40px);
+  transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.slide.active {
+  opacity: 1; visibility: visible; transform: translateX(0);
+}
+.slide.exit-left {
+  opacity: 0; visibility: hidden; transform: translateX(-40px);
+}
+
+/* ===== GLASS CARD ===== */
+.glass {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: 40px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.glass-sm {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 14px;
+  backdrop-filter: blur(12px);
+  padding: 20px 24px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+
+/* ===== TYPOGRAPHY ===== */
+.slide-tag {
+  display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 3px; color: #818cf8; margin-bottom: 12px;
+  background: rgba(129, 140, 248, 0.1); padding: 4px 14px; border-radius: 20px;
+  border: 1px solid rgba(129,140,248,0.2);
+}
+.slide-title {
+  font-size: 38px; font-weight: 800; line-height: 1.15;
+  background: linear-gradient(135deg, #fff 0%, #c7d2fe 50%, #818cf8 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; margin-bottom: 8px;
+}
+.slide-title.large { font-size: 52px; }
+.slide-subtitle { font-size: 18px; color: rgba(255,255,255,0.5); font-weight: 400; margin-bottom: 24px; }
+h3 { font-size: 16px; font-weight: 600; color: #a5b4fc; margin-bottom: 12px; }
+
+/* ===== ANIMATION CLASSES ===== */
+.anim { opacity: 0; transform: translateY(20px); transition: all 0.6s cubic-bezier(0.4,0,0.2,1); }
+.anim.scale-in { transform: scale(0.92); }
+.anim.fade-right { transform: translateX(-20px); }
+.slide.active .anim { opacity: 1; transform: translateY(0) scale(1) translateX(0); }
+.slide.active .anim:nth-child(1) { transition-delay: 0.1s; }
+.slide.active .anim:nth-child(2) { transition-delay: 0.2s; }
+.slide.active .anim:nth-child(3) { transition-delay: 0.3s; }
+.slide.active .anim:nth-child(4) { transition-delay: 0.4s; }
+.slide.active .anim:nth-child(5) { transition-delay: 0.5s; }
+.slide.active .anim:nth-child(6) { transition-delay: 0.6s; }
+
+/* ===== FLOW DIAGRAM ===== */
+.flow-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.flow-v { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.flow-node {
+  background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.3);
+  border-radius: 12px; padding: 12px 20px; font-size: 13px; font-weight: 500;
+  color: #c7d2fe; text-align: center; min-width: 140px;
+  transition: all 0.3s;
+}
+.flow-node:hover { background: rgba(99,102,241,0.2); transform: translateY(-2px); }
+.flow-node.accent {
+  background: linear-gradient(135deg, rgba(99,102,241,0.25), rgba(139,92,246,0.25));
+  border-color: rgba(139,92,246,0.5); color: #e0e7ff;
+}
+.flow-node.success {
+  background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.3); color: #bbf7d0;
+}
+.flow-node.warning {
+  background: rgba(234,179,8,0.12); border-color: rgba(234,179,8,0.3); color: #fef08a;
+}
+.flow-arrow { color: rgba(255,255,255,0.3); font-size: 20px; flex-shrink: 0; }
+.flow-arrow-down { color: rgba(255,255,255,0.3); font-size: 18px; padding: 4px 0; }
+
+/* ===== GRID LAYOUTS ===== */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; width: 100%; }
+.grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; width: 100%; }
+
+/* ===== LIST STYLES ===== */
+.item-list { list-style: none; }
+.item-list li {
+  padding: 10px 16px; margin-bottom: 6px; border-radius: 10px;
+  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);
+  font-size: 14px; color: rgba(255,255,255,0.75); line-height: 1.5;
+  display: flex; align-items: flex-start; gap: 10px;
+  transition: all 0.3s;
+}
+.item-list li:hover { background: rgba(255,255,255,0.05); }
+.item-list .icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.item-list .bullet {
+  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 7px;
+  background: #818cf8;
+}
+
+/* ===== BADGE ===== */
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px;
+  border-radius: 6px; margin-right: 6px; margin-bottom: 4px;
+}
+.badge-purple { background: rgba(139,92,246,0.2); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.3); }
+.badge-blue { background: rgba(59,130,246,0.2); color: #93c5fd; border: 1px solid rgba(59,130,246,0.3); }
+.badge-green { background: rgba(34,197,94,0.2); color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+.badge-amber { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.3); }
+.badge-red { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+.badge-cyan { background: rgba(6,182,212,0.2); color: #67e8f9; border: 1px solid rgba(6,182,212,0.3); }
+
+/* ===== CODE STYLE ===== */
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 12px; background: rgba(0,0,0,0.3); padding: 2px 8px;
+  border-radius: 5px; color: #a5b4fc; border: 1px solid rgba(255,255,255,0.06);
+}
+
+/* ===== FILE CHIPS ===== */
+.file-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 500;
+  color: #94a3b8;
+}
+.file-chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.file-chip .dot.ts { background: #3b82f6; }
+.file-chip .dot.json { background: #eab308; }
+
+/* ===== STEP NUMBER ===== */
+.step-num {
+  width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; flex-shrink: 0;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff; box-shadow: 0 2px 8px rgba(99,102,241,0.3);
+}
+
+/* ===== COVER SLIDE SPECIAL ===== */
+.cover-glow {
+  position: absolute; width: 500px; height: 500px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%);
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  animation: coverPulse 4s ease-in-out infinite;
+}
+@keyframes coverPulse { 0%,100% { opacity: 0.6; transform: translate(-50%,-50%) scale(1); } 50% { opacity: 1; transform: translate(-50%,-50%) scale(1.1); } }
+
+.cover-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.25);
+  border-radius: 30px; padding: 8px 20px; font-size: 13px; font-weight: 500;
+  color: #a5b4fc; margin-bottom: 32px;
+}
+.cover-badge .pulse-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #6366f1;
+  animation: pulseDot 2s ease-in-out infinite;
+}
+@keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* ===== STAT CARD ===== */
+.stat-card {
+  text-align: center; padding: 20px;
+}
+.stat-card .stat-value {
+  font-size: 32px; font-weight: 800;
+  background: linear-gradient(135deg, #818cf8, #6366f1);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.stat-card .stat-label { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 4px; }
+
+/* ===== SCROLLABLE CONTENT ===== */
+.slide-content { max-height: calc(100vh - 180px); overflow-y: auto; width: 100%; max-width: 1000px; }
+.slide-content::-webkit-scrollbar { width: 4px; }
+.slide-content::-webkit-scrollbar-track { background: transparent; }
+.slide-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+/* ===== TEST CATEGORY CARD ===== */
+.test-cat {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 14px; border-radius: 10px;
+  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+  font-size: 12.5px; color: rgba(255,255,255,0.7); line-height: 1.4;
+  transition: all 0.3s;
+}
+.test-cat:hover { background: rgba(255,255,255,0.05); transform: translateY(-1px); }
+.test-cat .tc-icon { font-size: 18px; flex-shrink: 0; margin-top: -1px; }
+
+/* ===== PIPELINE STEP ===== */
+.pipeline-step {
+  display: flex; align-items: flex-start; gap: 16px; padding: 8px 0;
+  position: relative;
+}
+.pipeline-step::before {
+  content: ''; position: absolute; left: 13px; top: 36px; width: 2px;
+  height: calc(100% - 8px); background: rgba(99,102,241,0.2);
+}
+.pipeline-step:last-child::before { display: none; }
+.pipeline-step .ps-text { font-size: 13px; color: rgba(255,255,255,0.7); line-height: 1.5; padding-top: 3px; }
+
+/* ===== FEATURE PILL ===== */
+.feature-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px; padding: 10px 16px; font-size: 13px; color: rgba(255,255,255,0.7);
+  transition: all 0.3s;
+}
+.feature-pill:hover { background: rgba(255,255,255,0.07); }
+.feature-pill .fp-icon { font-size: 16px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  .slide { padding: 50px 30px 70px; }
+  .slide-title { font-size: 28px; }
+  .slide-title.large { font-size: 36px; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
+  .flow-h { gap: 4px; }
+  .flow-node { min-width: 100px; font-size: 11px; padding: 8px 12px; }
+  .glass { padding: 24px; }
+}
+@media (max-width: 600px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .slide-title { font-size: 22px; }
+  .slide-title.large { font-size: 28px; }
+}
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<button class="nav-arrow left" onclick="prevSlide()" aria-label="Önceki">‹</button>
+<button class="nav-arrow right" onclick="nextSlide()" aria-label="Sonraki">›</button>
+
+<div class="slide-counter" id="slideCounter"></div>
+
+<div class="footer">
+  <span>E2E Test Otomasyon Pipeline &bull; Şirket İçi Sunum</span>
+  <span>Mayıs 2026 &bull; Gizli</span>
+</div>
+
+<div class="slides-container" id="slidesContainer">
+
+  <!-- ==================== SLIDE 1: KAPAK ==================== -->
+  <div class="slide active" data-slide="0">
+    <div class="cover-glow"></div>
+    <div class="slide-content" style="display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;">
+      <div class="anim" style="margin-bottom:16px;">
+        <div class="cover-badge"><div class="pulse-dot"></div> Canlı Pipeline</div>
+      </div>
+      <div class="anim">
+        <div class="slide-title large" style="margin-bottom:16px;">E2E Test Otomasyon<br>Pipeline</div>
+      </div>
+      <div class="anim">
+        <div style="font-size:20px;color:rgba(255,255,255,0.6);font-weight:400;margin-bottom:12px;">
+          Postman Capture → Playwright Test Generator
+        </div>
+      </div>
+      <div class="anim">
+        <div style="font-size:15px;color:rgba(255,255,255,0.35);font-weight:300;margin-bottom:40px;">
+          API Trafiğinden Otomatik Test Üretim Sistemi
+        </div>
+      </div>
+      <div class="anim">
+        <div style="display:flex;gap:24px;margin-top:8px;">
+          <div class="glass-sm stat-card"><div class="stat-value">14</div><div class="stat-label">Test Kategorisi</div></div>
+          <div class="glass-sm stat-card"><div class="stat-value">50+</div><div class="stat-label">Regex Pattern</div></div>
+          <div class="glass-sm stat-card"><div class="stat-value">30+</div><div class="stat-label">Faker Token</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 2: GENEL BAKIŞ ==================== -->
+  <div class="slide" data-slide="1">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Genel Bakış</div></div>
+      <div class="anim"><div class="slide-title">Pipeline Mimarisi</div></div>
+      <div class="anim"><div class="slide-subtitle">İki ana aşamadan oluşan tam otomatik süreç</div></div>
+
+      <div class="anim" style="margin-bottom:28px;">
+        <div class="grid-2">
+          <div class="glass-sm">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+              <div class="step-num">1</div>
+              <h3 style="margin:0;">playwright-capture</h3>
+            </div>
+            <p style="font-size:13px;color:rgba(255,255,255,0.55);line-height:1.6;">
+              API Trafik Yakalama<br>
+              Playwright testleri çalışırken tüm fetch/xhr trafiğini otomatik olarak yakalar ve Postman Collection formatında kaydeder.
+            </p>
+          </div>
+          <div class="glass-sm">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+              <div class="step-num">2</div>
+              <h3 style="margin:0;">e2e-generator</h3>
+            </div>
+            <p style="font-size:13px;color:rgba(255,255,255,0.55);line-height:1.6;">
+              Test Kodu Üretimi<br>
+              Postman Collection JSON dosyasını okuyarak tam otomatik Playwright <code>.spec.ts</code> test dosyaları üretir.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim">
+        <div class="glass-sm" style="padding:24px;">
+          <h3 style="text-align:center;margin-bottom:16px;">Uçtan Uca Akış</h3>
+          <div class="flow-h">
+            <div class="flow-node accent">🎭 Playwright Tests</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node">📡 API Traffic Capture</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node warning">📮 Postman Collection</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node accent">⚙️ E2E Test Generator</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node success">📄 .spec.ts Files</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 3: STEP 1 - PLAYWRIGHT CAPTURE ==================== -->
+  <div class="slide" data-slide="2">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Step 1</div></div>
+      <div class="anim"><div class="slide-title">Playwright Capture</div></div>
+      <div class="anim"><div class="slide-subtitle">API trafiğini otomatik yakalama modülü</div></div>
+
+      <div class="anim" style="margin-bottom:20px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+          <div class="file-chip"><div class="dot ts"></div>appConfig.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>PostmanCapture.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>fixtures.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>global-teardown.ts</div>
+        </div>
+      </div>
+
+      <div class="anim">
+        <div class="grid-2">
+          <div class="glass-sm">
+            <h3>🎯 Nasıl Çalışır?</h3>
+            <ul class="item-list">
+              <li><div class="bullet"></div>Her test çalışırken <code>fetch/xhr</code> trafiği otomatik yakalanır</li>
+              <li><div class="bullet"></div><code>page.on('response')</code> event listener ile çalışır</li>
+              <li><div class="bullet"></div>Her test için ayrı shard JSON dosyası oluşturulur</li>
+              <li><div class="bullet"></div>Hassas header'lar otomatik maskelenir</li>
+            </ul>
+          </div>
+          <div class="glass-sm">
+            <h3>📂 Çıktı Yapısı</h3>
+            <div style="font-family:monospace;font-size:12px;color:#94a3b8;line-height:2;background:rgba(0,0,0,0.2);padding:16px;border-radius:10px;">
+              <span style="color:#818cf8;">postman-temp/</span><br>
+              ├── <span style="color:#fbbf24;">test-login_a1b2.json</span><br>
+              ├── <span style="color:#fbbf24;">test-dashboard_c3d4.json</span><br>
+              ├── <span style="color:#fbbf24;">test-transfer_e5f6.json</span><br>
+              └── <span style="color:#fbbf24;">test-accounts_g7h8.json</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 4: CAPTURE AKIŞI ==================== -->
+  <div class="slide" data-slide="3">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Akış Diyagramı</div></div>
+      <div class="anim"><div class="slide-title">Capture Akışı</div></div>
+      <div class="anim"><div class="slide-subtitle">Her test için yakalama süreci adım adım</div></div>
+
+      <div class="anim">
+        <div class="glass" style="padding:32px;max-width:700px;margin:0 auto;">
+          <div class="flow-v">
+            <div class="flow-node accent" style="width:100%;">🚀 Test Başlar → PostmanCapture fixture oluşturulur</div>
+            <div class="flow-arrow-down">↓</div>
+            <div class="flow-node" style="width:100%;">👂 <code>page.on('response')</code> event listener bağlanır</div>
+            <div class="flow-arrow-down">↓</div>
+            <div class="flow-node" style="width:100%;">📡 fetch / xhr istekleri yakalanır ve kaydedilir</div>
+            <div class="flow-arrow-down">↓</div>
+            <div class="flow-node warning" style="width:100%;">🔒 Hassas header'lar maskelenir → <code>Authorization → {{AUTH_TOKEN}}</code></div>
+            <div class="flow-arrow-down">↓</div>
+            <div class="flow-node" style="width:100%;">⏸️ Test Biter → <code>waitForPending()</code> → <code>removeListener()</code> → <code>save()</code></div>
+            <div class="flow-arrow-down">↓</div>
+            <div class="flow-node success" style="width:100%;">💾 <code>postman-temp/&lt;testId&gt;_&lt;uuid&gt;.json</code> dosyası yazılır</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 5: GLOBAL TEARDOWN ==================== -->
+  <div class="slide" data-slide="4">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Global Teardown</div></div>
+      <div class="anim"><div class="slide-title">Koleksiyon Oluşturma</div></div>
+      <div class="anim"><div class="slide-subtitle">Tüm testler bittikten sonra bir kez çalışır</div></div>
+
+      <div class="anim">
+        <div class="grid-2">
+          <div class="glass-sm">
+            <h3>⚙️ İşlem Adımları</h3>
+            <ul class="item-list">
+              <li><div class="bullet"></div>Tüm shard JSON dosyaları okunur ve birleştirilir</li>
+              <li><div class="bullet"></div><code>METHOD+PATH+STATUS</code> bazında dedup yapılır</li>
+              <li><div class="bullet"></div><code>autoFixData</code>: Bankacılık hassas alan tespiti ve maskeleme</li>
+              <li><div class="bullet"></div>Postman Collection v2.1.0 JSON çıktısı üretilir</li>
+            </ul>
+          </div>
+          <div class="glass-sm">
+            <h3>🏦 Bankacılık Kuralları</h3>
+            <div style="margin-bottom:12px;">
+              <span class="badge badge-red">12 Hassas Alan Kuralı</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;">
+              <span class="badge badge-purple">IBAN</span>
+              <span class="badge badge-purple">TCKN</span>
+              <span class="badge badge-purple">VKN</span>
+              <span class="badge badge-purple">Kart No</span>
+              <span class="badge badge-purple">CVV</span>
+              <span class="badge badge-purple">Telefon</span>
+              <span class="badge badge-purple">E-posta</span>
+              <span class="badge badge-purple">Ad Soyad</span>
+            </div>
+            <div style="margin-bottom:8px;">
+              <span class="badge badge-amber">7 Boş Alan Enjeksiyon Kuralı</span>
+            </div>
+            <p style="font-size:12px;color:rgba(255,255,255,0.4);">Hassas veriler otomatik olarak <code>{{PLACEHOLDER}}</code> ile maskelenir</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 6: STEP 2 - E2E GENERATOR ==================== -->
+  <div class="slide" data-slide="5">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Step 2</div></div>
+      <div class="anim"><div class="slide-title">E2E Generator</div></div>
+      <div class="anim"><div class="slide-subtitle">Postman Collection → Playwright test dosyaları</div></div>
+
+      <div class="anim" style="margin-bottom:20px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="file-chip"><div class="dot ts"></div>cli.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>config.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>context.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>faker.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>generator-blocks.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>generator-utils.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>index.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>parser.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>swagger.ts</div>
+          <div class="file-chip"><div class="dot ts"></div>validators.ts</div>
+        </div>
+      </div>
+
+      <div class="anim">
+        <div class="grid-3">
+          <div class="glass-sm" style="text-align:center;">
+            <div style="font-size:36px;margin-bottom:10px;">📮</div>
+            <h3>Girdi</h3>
+            <p style="font-size:13px;color:rgba(255,255,255,0.55);">Postman Collection JSON veya Harvester çıktısı</p>
+          </div>
+          <div class="glass-sm" style="text-align:center;">
+            <div style="font-size:36px;margin-bottom:10px;">🔧</div>
+            <h3>İşlem</h3>
+            <p style="font-size:13px;color:rgba(255,255,255,0.55);">Parse → Faker → Validate → Generate</p>
+          </div>
+          <div class="glass-sm" style="text-align:center;">
+            <div style="font-size:36px;margin-bottom:10px;">📄</div>
+            <h3>Çıktı</h3>
+            <p style="font-size:13px;color:rgba(255,255,255,0.55);">Playwright <code>.spec.ts</code> dosyaları + helpers</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim" style="margin-top:20px;">
+        <div class="glass-sm" style="display:flex;align-items:center;gap:16px;padding:16px 24px;">
+          <span style="font-size:22px;">📘</span>
+          <div>
+            <strong style="color:#a5b4fc;font-size:14px;">Opsiyonel Swagger/OpenAPI Entegrasyonu</strong>
+            <p style="font-size:12px;color:rgba(255,255,255,0.45);margin-top:4px;">OpenAPI 2.0/3.0 şema bilgisiyle zenginleştirilmiş tip-güvenli test üretimi</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 7: PARSER ==================== -->
+  <div class="slide" data-slide="6">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Parser</div></div>
+      <div class="anim"><div class="slide-title">Postman Parsing</div></div>
+      <div class="anim"><div class="slide-subtitle">Collection dosyasından akıllı veri çıkarma</div></div>
+
+      <div class="anim">
+        <div class="grid-2">
+          <div class="glass-sm">
+            <h3>📥 Okuma & Çözümleme</h3>
+            <ul class="item-list">
+              <li><div class="bullet"></div>Postman Collection veya Harvester JSON okuma</li>
+              <li><div class="bullet"></div><code>{{variable}}</code> template çözümleme</li>
+              <li><div class="bullet"></div>Ortam değişkeni toplama ve <code>.env</code> senkronizasyonu</li>
+            </ul>
+          </div>
+          <div class="glass-sm">
+            <h3>✅ Assertion Çıkarma</h3>
+            <ul class="item-list">
+              <li><div class="bullet"></div>Postman test script'lerinden assertion çıkarma</li>
+              <li><div class="bullet"></div>Koşullu assertion blokları desteği</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim" style="margin-top:20px;">
+        <div class="glass-sm">
+          <h3>🔄 Dönüşüm Örnekleri</h3>
+          <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;">
+            <div style="background:rgba(0,0,0,0.25);padding:14px;border-radius:10px;font-family:monospace;font-size:12px;color:#fbbf24;">
+              pm.response.to.have.status(200)
+            </div>
+            <div style="color:rgba(255,255,255,0.3);font-size:24px;">→</div>
+            <div style="background:rgba(0,0,0,0.25);padding:14px;border-radius:10px;font-family:monospace;font-size:12px;color:#86efac;">
+              expectStatus(200)
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:10px;">
+            <div style="background:rgba(0,0,0,0.25);padding:14px;border-radius:10px;font-family:monospace;font-size:12px;color:#fbbf24;">
+              pm.expect(jsonData.field).to.eql()
+            </div>
+            <div style="color:rgba(255,255,255,0.3);font-size:24px;">→</div>
+            <div style="background:rgba(0,0,0,0.25);padding:14px;border-radius:10px;font-family:monospace;font-size:12px;color:#86efac;">
+              expect().toEqual()
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 8: FAKER TOKEN SİSTEMİ ==================== -->
+  <div class="slide" data-slide="7">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Faker Sistemi</div></div>
+      <div class="anim"><div class="slide-title">Faker Token Sistemi</div></div>
+      <div class="anim"><div class="slide-subtitle">30+ faker token ile akıllı test verisi üretimi</div></div>
+
+      <div class="anim">
+        <div class="grid-2">
+          <div class="glass-sm">
+            <h3>🎲 Token Eşleştirme</h3>
+            <div style="background:rgba(0,0,0,0.25);padding:16px;border-radius:10px;margin-top:8px;">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                <span style="font-family:monospace;font-size:12px;color:#fbbf24;">'email' key</span>
+                <span style="color:rgba(255,255,255,0.3);">→</span>
+                <code>__COPILOT_FAKER_EMAIL__</code>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="color:rgba(255,255,255,0.3);">→</span>
+                <span style="font-family:monospace;font-size:12px;color:#86efac;">faker.internet.email()</span>
+              </div>
+            </div>
+            <p style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:10px;">Parent key'e göre akıllı eşleştirme yapılır</p>
+          </div>
+          <div class="glass-sm">
+            <h3>🔐 Auth Endpoint Tespiti</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;">
+              <span class="badge badge-blue">/login</span>
+              <span class="badge badge-blue">/auth/token</span>
+              <span class="badge badge-blue">/oauth</span>
+            </div>
+            <p style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:6px;">Auth endpoint'leri otomatik tespit edilir ve özel işlem uygulanır</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim" style="margin-top:16px;">
+        <div class="glass-sm">
+          <h3>🧮 DataHelpers Algoritmaları</h3>
+          <div class="grid-4" style="margin-top:10px;">
+            <div style="text-align:center;padding:12px;">
+              <div style="font-size:13px;font-weight:600;color:#a5b4fc;">tckn()</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px;">TR Kimlik No Algoritması</div>
+            </div>
+            <div style="text-align:center;padding:12px;">
+              <div style="font-size:13px;font-weight:600;color:#a5b4fc;">iban()</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px;">ISO 7064 MOD-97</div>
+            </div>
+            <div style="text-align:center;padding:12px;">
+              <div style="font-size:13px;font-weight:600;color:#a5b4fc;">vkn()</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px;">MOD-11 Algoritması</div>
+            </div>
+            <div style="text-align:center;padding:12px;">
+              <div style="font-size:13px;font-weight:600;color:#a5b4fc;">swiftBic()</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px;">SWIFT/BIC Format</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 9: VALİDATÖR MOTORU ==================== -->
+  <div class="slide" data-slide="8">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Validasyon</div></div>
+      <div class="anim"><div class="slide-title">Validatör Motoru</div></div>
+      <div class="anim"><div class="slide-subtitle">28 alan tipi ile kapsamlı doğrulama</div></div>
+
+      <div class="anim">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;">
+          <span class="badge badge-purple">iban</span>
+          <span class="badge badge-purple">tckn</span>
+          <span class="badge badge-purple">luhn</span>
+          <span class="badge badge-purple">vkn</span>
+          <span class="badge badge-blue">email</span>
+          <span class="badge badge-blue">phone</span>
+          <span class="badge badge-blue">uuid</span>
+          <span class="badge badge-cyan">swift_bic</span>
+          <span class="badge badge-green">date</span>
+          <span class="badge badge-green">currency</span>
+          <span class="badge badge-amber">amount</span>
+          <span class="badge badge-amber">percentage</span>
+          <span class="badge badge-red">password</span>
+          <span class="badge badge-cyan">url</span>
+          <span class="badge badge-green">ip</span>
+          <span class="badge badge-purple">+13 daha</span>
+        </div>
+      </div>
+
+      <div class="anim">
+        <div class="grid-2">
+          <div class="glass-sm">
+            <h3>🔍 Üç Seviyeli Tanıma</h3>
+            <div style="margin-top:8px;">
+              <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+                <div class="step-num" style="width:24px;height:24px;font-size:11px;">1</div>
+                <span style="font-size:13px;color:rgba(255,255,255,0.7);">Swagger format bilgisi</span>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+                <div class="step-num" style="width:24px;height:24px;font-size:11px;">2</div>
+                <span style="font-size:13px;color:rgba(255,255,255,0.7);">Key regex eşleştirme</span>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;padding:8px 0;">
+                <div class="step-num" style="width:24px;height:24px;font-size:11px;">3</div>
+                <span style="font-size:13px;color:rgba(255,255,255,0.7);">Value analizi (algoritmik)</span>
+              </div>
+            </div>
+          </div>
+          <div class="glass-sm">
+            <h3>🧪 Algoritmik Doğrulama</h3>
+            <ul class="item-list">
+              <li><div class="bullet"></div>IBAN: ISO 7064 MOD-97</li>
+              <li><div class="bullet"></div>TCKN: TR checksum algoritması</li>
+              <li><div class="bullet"></div>Kredi Kartı: Luhn MOD-10</li>
+              <li><div class="bullet"></div>VKN: MOD-11 doğrulama</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim" style="margin-top:16px;">
+        <div class="glass-sm" style="display:flex;gap:20px;">
+          <div style="flex:1;">
+            <h3>❌ Geçersiz Değer Üretici</h3>
+            <p style="font-size:12px;color:rgba(255,255,255,0.5);line-height:1.5;">Format doğru ama checksum yanlış değerler üretir → negatif test senaryoları için</p>
+          </div>
+          <div style="flex:1;">
+            <h3>🔗 Cross-field Validasyon</h3>
+            <p style="font-size:12px;color:rgba(255,255,255,0.5);line-height:1.5;">IBAN-para birimi, tarih aralığı, aynı gönderici/alıcı kontrolü</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 10: TEST ÜRETIM STRATEJİSİ ==================== -->
+  <div class="slide" data-slide="9">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Test Stratejisi</div></div>
+      <div class="anim"><div class="slide-title">Test Üretim Stratejisi</div></div>
+      <div class="anim"><div class="slide-subtitle">14 farklı test kategorisi</div></div>
+
+      <div class="anim">
+        <div class="grid-2" style="gap:10px;">
+          <div class="test-cat"><span class="tc-icon">✅</span><div><strong style="color:#86efac;">Pozitif testler</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">Faker data + assertion</span></div></div>
+          <div class="test-cat"><span class="tc-icon">🔄</span><div><strong style="color:#93c5fd;">Data-driven varyantlar</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">2 varyant/endpoint</span></div></div>
+          <div class="test-cat"><span class="tc-icon">🗑️</span><div><strong style="color:#fbbf24;">Akıllı silme testi</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">Oluştur → sil zinciri</span></div></div>
+          <div class="test-cat"><span class="tc-icon">❌</span><div><strong style="color:#fca5a5;">Negatif testler</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">Geçersiz format, null, tip uyumsuzluğu</span></div></div>
+          <div class="test-cat"><span class="tc-icon">🔢</span><div><strong style="color:#c4b5fd;">Checksum testleri</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">Bozuk IBAN/TCKN/Luhn/VKN</span></div></div>
+          <div class="test-cat"><span class="tc-icon">📏</span><div><strong style="color:#67e8f9;">Sınır testleri</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">Negatif tutar, overflow, maxLength aşımı</span></div></div>
+          <div class="test-cat"><span class="tc-icon">🔗</span><div><strong style="color:#a5b4fc;">Cross-field testleri</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">Tarih aralığı, IBAN-para birimi</span></div></div>
+          <div class="test-cat"><span class="tc-icon">🛡️</span><div><strong style="color:#f9a8d4;">Güvenlik fuzz</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">XSS, SQLi payload'ları</span></div></div>
+          <div class="test-cat"><span class="tc-icon">🔀</span><div><strong style="color:#fcd34d;">Path traversal</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">../../etc/passwd</span></div></div>
+          <div class="test-cat"><span class="tc-icon">📦</span><div><strong style="color:#86efac;">Oversized payload</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">3000 karakter</span></div></div>
+          <div class="test-cat"><span class="tc-icon">🚫</span><div><strong style="color:#fca5a5;">Method guard</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">Yanlış HTTP metodu</span></div></div>
+          <div class="test-cat"><span class="tc-icon">🔑</span><div><strong style="color:#fbbf24;">Invalid JWT testi</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">Bozuk/süresi dolmuş token</span></div></div>
+          <div class="test-cat"><span class="tc-icon">💥</span><div><strong style="color:#fb923c;">Malformed JSON</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">Bozuk JSON gövdesi</span></div></div>
+          <div class="test-cat"><span class="tc-icon">📋</span><div><strong style="color:#67e8f9;">Zod şema validasyonu</strong><br><span style="font-size:11px;color:rgba(255,255,255,0.4);">Runtime response kontrolü</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 11: SWAGGER + ZOD ==================== -->
+  <div class="slide" data-slide="10">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Entegrasyon</div></div>
+      <div class="anim"><div class="slide-title">Swagger + Zod Entegrasyonu</div></div>
+      <div class="anim"><div class="slide-subtitle">Tip-güvenli test üretimi ve runtime validasyonu</div></div>
+
+      <div class="anim">
+        <div class="grid-2">
+          <div class="glass-sm">
+            <h3>📘 OpenAPI Desteği</h3>
+            <ul class="item-list">
+              <li><div class="bullet"></div>OpenAPI 2.0 / 3.0 desteği</li>
+              <li><div class="bullet"></div><code>$ref</code> çözümleme (derin referanslar)</li>
+              <li><div class="bullet"></div><code>allOf / oneOf / anyOf</code> birleştirme</li>
+              <li><div class="bullet"></div>Format zenginleştirme</li>
+            </ul>
+          </div>
+          <div class="glass-sm">
+            <h3>🔧 Format Dönüşümleri</h3>
+            <div style="font-family:monospace;font-size:12px;line-height:2.2;color:#94a3b8;background:rgba(0,0,0,0.2);padding:14px;border-radius:10px;">
+              <span style="color:#fbbf24;">email</span> <span style="color:rgba(255,255,255,0.2);">→</span> <span style="color:#86efac;">.email()</span><br>
+              <span style="color:#fbbf24;">uuid</span> <span style="color:rgba(255,255,255,0.2);">→</span> <span style="color:#86efac;">.uuid()</span><br>
+              <span style="color:#fbbf24;">iban</span> <span style="color:rgba(255,255,255,0.2);">→</span> <span style="color:#86efac;">.regex()</span><br>
+              <span style="color:#fbbf24;">date-time</span> <span style="color:rgba(255,255,255,0.2);">→</span> <span style="color:#86efac;">.datetime()</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim" style="margin-top:16px;">
+        <div class="grid-2">
+          <div class="glass-sm" style="text-align:center;">
+            <div style="font-size:32px;margin-bottom:10px;">📋</div>
+            <h3>Otomatik Zod Şema Üretimi</h3>
+            <p style="font-size:12px;color:rgba(255,255,255,0.45);line-height:1.5;">OpenAPI şemasından Zod validasyon şeması otomatik oluşturulur</p>
+          </div>
+          <div class="glass-sm" style="text-align:center;">
+            <div style="font-size:32px;margin-bottom:10px;">🧪</div>
+            <h3>Constraint Bazlı Negatif Test</h3>
+            <p style="font-size:12px;color:rgba(255,255,255,0.45);line-height:1.5;">maxLength aşımı, minLength altı gibi sınır ihlali testleri</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 12: REGEX MOTORU ==================== -->
+  <div class="slide" data-slide="11">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Regex</div></div>
+      <div class="anim"><div class="slide-title">Regex Motoru</div></div>
+      <div class="anim"><div class="slide-subtitle">50+ regex pattern ile akıllı alan tespiti</div></div>
+
+      <div class="anim">
+        <div class="grid-2">
+          <div class="glass-sm">
+            <h3>🏦 Bankacılık Hassas Alan Tespiti</h3>
+            <div style="background:rgba(0,0,0,0.25);padding:12px;border-radius:8px;font-family:monospace;font-size:11px;color:#fbbf24;line-height:1.8;margin-top:8px;word-break:break-all;">
+              /\biban\b|hesap_?no|bank_?account/<br>
+              /\btckn\b|tc_?kimlik|identity_?no/<br>
+              /\bvkn\b|vergi_?no|tax_?id/
+            </div>
+          </div>
+          <div class="glass-sm">
+            <h3>🎲 Faker Key Eşleştirme</h3>
+            <div style="background:rgba(0,0,0,0.25);padding:12px;border-radius:8px;font-family:monospace;font-size:11px;color:#86efac;line-height:1.8;margin-top:8px;">
+              /email/i<br>
+              /iban/i<br>
+              /tckn/i<br>
+              /phone|telefon/i
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim" style="margin-top:16px;">
+        <div class="grid-2">
+          <div class="glass-sm">
+            <h3>📝 Postman & URL Parsing</h3>
+            <ul class="item-list">
+              <li><div class="bullet"></div>Değişken çıkarma: <code>/\{\{\s*([^}]+?)\s*\}\}/g</code></li>
+              <li><div class="bullet"></div>URL parsing ve path normalizasyonu</li>
+              <li><div class="bullet"></div><code>.env</code> dosya parsing: export prefix, quote stripping</li>
+            </ul>
+          </div>
+          <div class="glass-sm">
+            <h3>✅ Postman Test Script Parsing</h3>
+            <ul class="item-list">
+              <li><div class="bullet"></div><code>status</code> assertion çıkarma</li>
+              <li><div class="bullet"></div><code>eql</code> / <code>typeof</code> kontrolü</li>
+              <li><div class="bullet"></div><code>property</code> varlık kontrolü</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 13: UÇTAN UCA PIPELINE ==================== -->
+  <div class="slide" data-slide="12">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Pipeline</div></div>
+      <div class="anim"><div class="slide-title">Uçtan Uca Pipeline Akışı</div></div>
+      <div class="anim"><div class="slide-subtitle">12 adımlık tam otomatik süreç</div></div>
+
+      <div class="anim">
+        <div class="glass" style="padding:28px;max-width:800px;margin:0 auto;">
+          <div class="grid-2" style="gap:12px;">
+            <!-- Left column: Steps 1-6 -->
+            <div>
+              <div class="pipeline-step">
+                <div class="step-num">1</div>
+                <div class="ps-text">Playwright testleri çalışır</div>
+              </div>
+              <div class="pipeline-step">
+                <div class="step-num">2</div>
+                <div class="ps-text">Her test'te API trafiği yakalanır (<strong style="color:#a5b4fc;">PostmanCapture</strong>)</div>
+              </div>
+              <div class="pipeline-step">
+                <div class="step-num">3</div>
+                <div class="ps-text">Test shard dosyaları oluşturulur (<code>postman-temp/</code>)</div>
+              </div>
+              <div class="pipeline-step">
+                <div class="step-num">4</div>
+                <div class="ps-text">Global teardown: Tüm shard'lar birleştirilir</div>
+              </div>
+              <div class="pipeline-step">
+                <div class="step-num">5</div>
+                <div class="ps-text">Bankacılık hassas alan maskeleme + dedup</div>
+              </div>
+              <div class="pipeline-step">
+                <div class="step-num" style="background:linear-gradient(135deg,#eab308,#f59e0b);">6</div>
+                <div class="ps-text"><code>postman_collection.json</code> üretilir</div>
+              </div>
+            </div>
+            <!-- Right column: Steps 7-12 -->
+            <div>
+              <div class="pipeline-step">
+                <div class="step-num">7</div>
+                <div class="ps-text">E2E Generator CLI çalıştırılır</div>
+              </div>
+              <div class="pipeline-step">
+                <div class="step-num">8</div>
+                <div class="ps-text">Collection parse edilir + Swagger yüklenir</div>
+              </div>
+              <div class="pipeline-step">
+                <div class="step-num">9</div>
+                <div class="ps-text">Faker tokenları enjekte edilir</div>
+              </div>
+              <div class="pipeline-step">
+                <div class="step-num">10</div>
+                <div class="ps-text">Pozitif + negatif + güvenlik testleri üretilir</div>
+              </div>
+              <div class="pipeline-step">
+                <div class="step-num" style="background:linear-gradient(135deg,#22c55e,#16a34a);">11</div>
+                <div class="ps-text"><code>.spec.ts</code> dosyaları yazılır</div>
+              </div>
+              <div class="pipeline-step">
+                <div class="step-num" style="background:linear-gradient(135deg,#22c55e,#16a34a);">12</div>
+                <div class="ps-text">Yardımcı dosyalar oluşturulur (helpers, config, env)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 14: MİMARİ ÖZELLİKLER ==================== -->
+  <div class="slide" data-slide="13">
+    <div class="slide-content">
+      <div class="anim"><div class="slide-tag">Mimari</div></div>
+      <div class="anim"><div class="slide-title">Mimari Özellikler</div></div>
+      <div class="anim"><div class="slide-subtitle">Ölçeklenebilir ve genişletilebilir tasarım</div></div>
+
+      <div class="anim">
+        <div class="grid-2" style="gap:12px;">
+          <div class="feature-pill"><span class="fp-icon">⚡</span> Shard-based capture (paralel test desteği)</div>
+          <div class="feature-pill"><span class="fp-icon">🔄</span> Deterministik collection ID (temiz git diff)</div>
+          <div class="feature-pill"><span class="fp-icon">💡</span> Hint sistemi <code>&lt;!--x-generate-tests:{...}--&gt;</code></div>
+          <div class="feature-pill"><span class="fp-icon">🎯</span> Adaptive vs strict status mode</div>
+          <div class="feature-pill"><span class="fp-icon">✅</span> Soft validation desteği (valid: false)</div>
+          <div class="feature-pill"><span class="fp-icon">🚀</span> CI/CD uyumlu (env-driven config)</div>
+          <div class="feature-pill"><span class="fp-icon">📘</span> TypeScript strict mode</div>
+          <div class="feature-pill"><span class="fp-icon">🎭</span> playwright-bdd entegrasyonu</div>
+        </div>
+      </div>
+
+      <div class="anim" style="margin-top:24px;">
+        <div class="glass-sm" style="display:flex;gap:32px;justify-content:center;padding:24px;">
+          <div style="text-align:center;">
+            <div style="font-size:28px;font-weight:800;color:#818cf8;">14</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.4);">Dosya</div>
+          </div>
+          <div style="width:1px;background:rgba(255,255,255,0.08);"></div>
+          <div style="text-align:center;">
+            <div style="font-size:28px;font-weight:800;color:#818cf8;">2</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.4);">Ana Modül</div>
+          </div>
+          <div style="width:1px;background:rgba(255,255,255,0.08);"></div>
+          <div style="text-align:center;">
+            <div style="font-size:28px;font-weight:800;color:#818cf8;">100%</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.4);">TypeScript</div>
+          </div>
+          <div style="width:1px;background:rgba(255,255,255,0.08);"></div>
+          <div style="text-align:center;">
+            <div style="font-size:28px;font-weight:800;color:#818cf8;">0</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.4);">Ext. Bağımlılık</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 15: SONUÇ ==================== -->
+  <div class="slide" data-slide="14">
+    <div class="slide-content" style="display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;">
+      <div class="anim"><div class="slide-tag">Sonuç</div></div>
+      <div class="anim"><div class="slide-title large" style="margin-bottom:28px;">Tam Otomatik Pipeline</div></div>
+      <div class="anim">
+        <div class="slide-subtitle" style="margin-bottom:32px;max-width:600px;">
+          API trafiğinden test kodu üretimine kadar uçtan uca otomatik çözüm
+        </div>
+      </div>
+
+      <div class="anim">
+        <div class="grid-3" style="max-width:800px;gap:14px;margin-bottom:28px;">
+          <div class="glass-sm" style="text-align:center;padding:20px;">
+            <div style="font-size:28px;margin-bottom:8px;">🏦</div>
+            <div style="font-size:13px;font-weight:600;color:#a5b4fc;">Bankacılık Optimizasyonları</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px;">Sektöre özel hassas alan tespiti</div>
+          </div>
+          <div class="glass-sm" style="text-align:center;padding:20px;">
+            <div style="font-size:28px;margin-bottom:8px;">🧪</div>
+            <div style="font-size:13px;font-weight:600;color:#a5b4fc;">14 Test Kategorisi</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px;">Pozitif, negatif, güvenlik</div>
+          </div>
+          <div class="glass-sm" style="text-align:center;padding:20px;">
+            <div style="font-size:28px;margin-bottom:8px;">🔍</div>
+            <div style="font-size:13px;font-weight:600;color:#a5b4fc;">50+ Regex Pattern</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px;">Akıllı alan tespiti</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;">
+          <div class="glass-sm" style="padding:14px 20px;display:flex;align-items:center;gap:8px;">
+            <span style="color:#86efac;">📘</span>
+            <span style="font-size:13px;">Swagger entegrasyonu</span>
+          </div>
+          <div class="glass-sm" style="padding:14px 20px;display:flex;align-items:center;gap:8px;">
+            <span style="color:#fbbf24;">🛡️</span>
+            <span style="font-size:13px;">Güvenlik testleri dahili</span>
+          </div>
+          <div class="glass-sm" style="padding:14px 20px;display:flex;align-items:center;gap:8px;">
+            <span style="color:#818cf8;">📐</span>
+            <span style="font-size:13px;">Ölçeklenebilir mimari</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="anim" style="margin-top:32px;">
+        <div style="font-size:13px;color:rgba(255,255,255,0.25);letter-spacing:1px;">
+          Sorular & Tartışma
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /slides-container -->
+
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  let isAnimating = false;
+
+  const progressBar = document.getElementById('progressBar');
+  const slideCounter = document.getElementById('slideCounter');
+
+  function updateUI() {
+    progressBar.style.width = ((current + 1) / total * 100) + '%';
+    slideCounter.textContent = (current + 1) + ' / ' + total;
+  }
+
+  function goTo(index) {
+    if (index < 0 || index >= total || index === current || isAnimating) return;
+    isAnimating = true;
+
+    const direction = index > current ? 1 : -1;
+    const prev = slides[current];
+    const next = slides[index];
+
+    // Remove all transition classes first
+    prev.classList.remove('active', 'exit-left');
+    next.classList.remove('active', 'exit-left');
+
+    // Ensure next slide is visible before activation (inline styles override CSS)
+    next.style.visibility = 'visible';
+    next.style.opacity = '';
+    next.style.transform = '';
+
+    // Reset animation elements on next slide
+    next.querySelectorAll('.anim').forEach(el => {
+      el.style.transitionDelay = '0s';
+    });
+
+    // Animate out current slide
+    if (direction > 0) {
+      prev.classList.add('exit-left');
+    } else {
+      prev.style.transform = 'translateX(40px)';
+      prev.style.opacity = '0';
+    }
+
+    // Small delay then show next
+    setTimeout(() => {
+      prev.classList.remove('exit-left');
+      prev.style.transform = '';
+      prev.style.opacity = '';
+      prev.style.visibility = 'hidden';
+
+      if (direction < 0) {
+        next.style.transition = 'none';
+        next.classList.remove('active');
+        next.style.transform = 'translateX(-40px)';
+        next.style.opacity = '0';
+        next.offsetHeight; // force reflow
+        next.style.transition = '';
+      }
+
+      next.classList.add('active');
+      current = index;
+      updateUI();
+
+      setTimeout(() => { isAnimating = false; }, 500);
+    }, 80);
+  }
+
+  function nextSlide() { goTo(current + 1); }
+  function prevSlide() { goTo(current - 1); }
+
+  // Keyboard nav
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prevSlide(); }
+    if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    if (e.key === 'End') { e.preventDefault(); goTo(total - 1); }
+  });
+
+  // Touch support
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const diff = touchStartX - e.changedTouches[0].screenX;
+    if (Math.abs(diff) > 50) { diff > 0 ? nextSlide() : prevSlide(); }
+  }, { passive: true });
+
+  // Expose for nav buttons
+  window.nextSlide = nextSlide;
+  window.prevSlide = prevSlide;
+
+  // Init
+  slides.forEach((s, i) => {
+    if (i !== 0) { s.style.visibility = 'hidden'; }
+  });
+  updateUI();
+})();
+</script>
+</body>
+</html>

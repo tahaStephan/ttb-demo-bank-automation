@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E2E Test Otomasyon Pipeline - Teknik Dokümantasyon</title>
+  <meta name="description" content="playwright-capture ve e2e-generator modüllerinin kapsamlı teknik analizi">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      background: #0d1117;
+      color: #e6edf3;
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* ── Sidebar TOC ── */
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0;
+      width: 280px;
+      height: 100vh;
+      background: #010409;
+      border-right: 1px solid #21262d;
+      overflow-y: auto;
+      padding: 24px 16px;
+      z-index: 100;
+    }
+    .sidebar h3 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #8b949e;
+      margin-bottom: 16px;
+    }
+    .sidebar a {
+      display: block;
+      color: #8b949e;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sidebar a:hover {
+      background: #161b22;
+      color: #e6edf3;
+    }
+    .sidebar a.sub {
+      padding-left: 28px;
+      font-size: 12px;
+    }
+
+    /* ── Main Content ── */
+    .main {
+      margin-left: 280px;
+      max-width: 920px;
+      padding: 48px 48px 96px;
+    }
+
+    /* ── Typography ── */
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #21262d;
+      padding-bottom: 16px;
+    }
+    h2 {
+      font-size: 24px;
+      font-weight: 600;
+      color: #ffffff;
+      margin-top: 56px;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #21262d;
+    }
+    h3 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #e6edf3;
+      margin-top: 36px;
+      margin-bottom: 12px;
+    }
+    h4 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #c9d1d9;
+      margin-top: 24px;
+      margin-bottom: 8px;
+    }
+    p {
+      margin-bottom: 14px;
+      color: #c9d1d9;
+    }
+    .subtitle {
+      font-size: 15px;
+      color: #8b949e;
+      margin-bottom: 32px;
+    }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      font-size: 13.5px;
+    }
+    th {
+      text-align: left;
+      background: #161b22;
+      color: #e6edf3;
+      font-weight: 600;
+      padding: 10px 14px;
+      border: 1px solid #21262d;
+    }
+    td {
+      padding: 8px 14px;
+      border: 1px solid #21262d;
+      color: #c9d1d9;
+    }
+    tr:nth-child(even) td {
+      background: #0d1117;
+    }
+    tr:nth-child(odd) td {
+      background: #161b22;
+    }
+
+    /* ── Code Blocks ── */
+    pre {
+      background: #161b22;
+      border: 1px solid #21262d;
+      border-radius: 8px;
+      padding: 16px 20px;
+      overflow-x: auto;
+      margin: 12px 0 20px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+    }
+    p code, td code, li code {
+      background: #1c2128;
+      border: 1px solid #21262d;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      color: #79c0ff;
+    }
+
+    /* ── Mermaid ── */
+    .mermaid {
+      background: #161b22;
+      border: 1px solid #21262d;
+      border-radius: 8px;
+      padding: 24px;
+      margin: 16px 0 24px;
+      text-align: center;
+    }
+
+    /* ── Callout Boxes ── */
+    .callout {
+      border-left: 4px solid;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin: 16px 0 20px;
+      font-size: 14px;
+    }
+    .callout.note {
+      border-color: #58a6ff;
+      background: rgba(88, 166, 255, 0.08);
+    }
+    .callout.important {
+      border-color: #a371f7;
+      background: rgba(163, 113, 247, 0.08);
+    }
+    .callout.tip {
+      border-color: #3fb950;
+      background: rgba(63, 185, 80, 0.08);
+    }
+    .callout.warning {
+      border-color: #d29922;
+      background: rgba(210, 153, 34, 0.08);
+    }
+    .callout strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #e6edf3;
+    }
+
+    /* ── Lists ── */
+    ul, ol {
+      margin: 8px 0 16px 24px;
+      color: #c9d1d9;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+
+    /* ── HR ── */
+    hr {
+      border: none;
+      border-top: 1px solid #21262d;
+      margin: 40px 0;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: 24px 20px 64px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════ SIDEBAR ════════════════════════ -->
+<nav class="sidebar">
+  <h3>İçindekiler</h3>
+  <a href="#sec1">1. Pipeline Genel Bakış</a>
+  <a href="#sec2">2. Mimari Şema</a>
+  <a href="#sec3">3. STEP 1: playwright-capture</a>
+  <a href="#sec3-1" class="sub">3.1 appConfig.ts</a>
+  <a href="#sec3-2" class="sub">3.2 PostmanCapture.ts</a>
+  <a href="#sec3-3" class="sub">3.3 fixtures.ts</a>
+  <a href="#sec3-4" class="sub">3.4 global-teardown.ts</a>
+  <a href="#sec4">4. STEP 2: e2e-generator</a>
+  <a href="#sec4-1" class="sub">4.1 index.ts</a>
+  <a href="#sec4-2" class="sub">4.2 cli.ts</a>
+  <a href="#sec4-3" class="sub">4.3 config.ts</a>
+  <a href="#sec4-4" class="sub">4.4 context.ts</a>
+  <a href="#sec4-5" class="sub">4.5 parser.ts</a>
+  <a href="#sec4-6" class="sub">4.6 faker.ts</a>
+  <a href="#sec4-7" class="sub">4.7 swagger.ts</a>
+  <a href="#sec4-8" class="sub">4.8 validators.ts</a>
+  <a href="#sec4-9" class="sub">4.9 generator-blocks.ts</a>
+  <a href="#sec4-10" class="sub">4.10 generator-utils.ts</a>
+  <a href="#sec5">5. Regex Motoru</a>
+  <a href="#sec6">6. Test Üretim Stratejisi</a>
+  <a href="#sec7">7. Bankacılık Hassas Alan</a>
+  <a href="#sec8">8. Validatör Algoritmaları</a>
+  <a href="#sec9">9. Uçtan Uca Akış</a>
+</nav>
+
+<!-- ════════════════════════ MAIN ════════════════════════ -->
+<main class="main">
+
+<h1>E2E Test Otomasyon Pipeline</h1>
+<p class="subtitle">playwright-capture ve e2e-generator modüllerinin kapsamlı teknik dokümantasyonu</p>
+
+<div class="callout note">
+  <strong>📌 Not</strong>
+  Bu dokümantasyon, <code>AI_JSON_TEST</code> projesindeki <strong>playwright-capture</strong> ve <strong>e2e-generator</strong> modüllerinin kapsamlı teknik analizini içermektedir. Pipeline, API trafiğini otomatik olarak yakalayıp Postman Collection'a dönüştüren ve ardından bu collection'dan tam otomatik Playwright E2E test dosyaları üreten iki aşamalı bir sistemdir.
+</div>
+
+<hr>
+
+<!-- ═══════════════ 1. PIPELINE GENEL BAKIŞ ═══════════════ -->
+<h2 id="sec1">1. Pipeline Genel Bakış</h2>
+
+<p>Pipeline iki ana aşamadan oluşur:</p>
+
+<table>
+  <thead>
+    <tr><th>Aşama</th><th>Modül</th><th>Giriş</th><th>Çıkış</th><th>Dosya Sayısı</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Step 1</strong></td><td><code>playwright-capture/</code></td><td>Playwright test çalışmaları sırasındaki API trafiği</td><td><code>postman_collection.json</code></td><td>4 dosya</td></tr>
+    <tr><td><strong>Step 2</strong></td><td><code>e2e-generator/</code></td><td>Postman Collection JSON (+ opsiyonel Swagger JSON)</td><td><code>.spec.ts</code> test dosyaları + yardımcı dosyalar</td><td>10 dosya</td></tr>
+  </tbody>
+</table>
+
+<h4>Temel Akış</h4>
+<pre><code>Playwright Testleri → API Trafiği Yakalama → Postman Collection → E2E Generator → .spec.ts Dosyaları</code></pre>
+
+<h4>Teknoloji Yığını</h4>
+<ul>
+  <li><strong>Runtime:</strong> Node.js + TypeScript (strict mode)</li>
+  <li><strong>Test Framework:</strong> Playwright + playwright-bdd</li>
+  <li><strong>Veri Üretimi:</strong> @faker-js/faker</li>
+  <li><strong>Şema Validasyonu:</strong> Zod (runtime üretimi)</li>
+  <li><strong>API Spesifikasyonu:</strong> Swagger/OpenAPI 2.0 &amp; 3.0</li>
+</ul>
+
+<hr>
+
+<!-- ═══════════════ 2. MİMARİ ŞEMA ═══════════════ -->
+<h2 id="sec2">2. Mimari Şema</h2>
+
+<h3>Üst Düzey Pipeline Akışı</h3>
+<div class="mermaid">
+flowchart LR
+    subgraph Step1["STEP 1: playwright-capture"]
+        A["Playwright\nTestleri"] --> B["PostmanCapture\n(page.on response)"]
+        B --> C["Shard JSON\nDosyaları"]
+        C --> D["Global Teardown\n(Birleştirme)"]
+        D --> E["postman_collection.json"]
+    end
+    subgraph Step2["STEP 2: e2e-generator"]
+        E --> F["Parser\n(Collection Parse)"]
+        F --> G["Faker Token\nEnjeksiyonu"]
+        G --> H["Test Blok\nÜretimi"]
+        H --> I[".spec.ts\nDosyaları"]
+    end
+    style Step1 fill:#1a1a2e,stroke:#e94560,color:#fff
+    style Step2 fill:#1a1a2e,stroke:#0f3460,color:#fff
+</div>
+
+<h3>Dosya İlişki Haritası</h3>
+<div class="mermaid">
+graph TD
+    subgraph PC["playwright-capture/"]
+        AC["appConfig.ts"] --> PMC["PostmanCapture.ts"]
+        PMC --> FX["fixtures.ts"]
+        AC --> GT["global-teardown.ts"]
+        PMC --> GT
+    end
+    subgraph EG["e2e-generator/"]
+        IDX["index.ts"] --> CLI["cli.ts"]
+        IDX --> PR["parser.ts"]
+        IDX --> SW["swagger.ts"]
+        IDX --> GB["generator-blocks.ts"]
+        CFG["config.ts"] --> GB
+        CFG --> FK["faker.ts"]
+        CTX["context.ts"] --> IDX
+        CTX --> PR
+        FK --> GB
+        GU["generator-utils.ts"] --> GB
+        VL["validators.ts"] --> GB
+        VL --> GT
+        SW --> GB
+    end
+    GT -.->|"postman_collection.json"| IDX
+    style PC fill:#0d1117,stroke:#e94560,color:#c9d1d9
+    style EG fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
+</div>
+
+<hr>
+
+<!-- ═══════════════ 3. STEP 1 ═══════════════ -->
+<h2 id="sec3">3. STEP 1: playwright-capture — API Trafik Yakalama</h2>
+
+<!-- 3.1 -->
+<h3 id="sec3-1">3.1. appConfig.ts — Merkezi Konfigürasyon</h3>
+
+<p>Tüm capture pipeline'ının konfigürasyon merkezi. Ortam değişkenleri ile yapılandırılabilir.</p>
+
+<table>
+  <thead><tr><th>Parametre</th><th>Varsayılan</th><th>Açıklama</th></tr></thead>
+  <tbody>
+    <tr><td><code>APP_URL</code></td><td><code>http://localhost:3000</code></td><td>Playwright testlerinin çalıştığı uygulama URL'i</td></tr>
+    <tr><td><code>TEST_BASE_URL</code></td><td><code>http://localhost:3000</code></td><td>Test base URL</td></tr>
+    <tr><td><code>CAPTURE.TEMP_DIR</code></td><td><code>postman-temp</code></td><td>Shard dosyalarının yazıldığı dizin</td></tr>
+    <tr><td><code>CAPTURE.EXCLUDES</code></td><td><code>['cdn.example.com', '/health', '/metrics']</code></td><td>Yakalanmayacak URL desenleri</td></tr>
+    <tr><td><code>CAPTURE.MAX_BODY_BYTES</code></td><td><code>512 KB</code></td><td>Maksimum body yakalama boyutu</td></tr>
+    <tr><td><code>CAPTURE.PENDING_TIMEOUT_MS</code></td><td><code>5000 ms</code></td><td>Async body okuma zaman aşımı</td></tr>
+    <tr><td><code>CAPTURE.STRIP_HEADERS</code></td><td><code>['cookie', 'set-cookie']</code></td><td>Postman çıktısından çıkarılan header'lar</td></tr>
+    <tr><td><code>CAPTURE.OUTPUT_FILE</code></td><td><code>postman_collection.json</code></td><td>Çıktı dosya adı</td></tr>
+  </tbody>
+</table>
+
+<h4>Enjeksiyon Varsayılanları (Null Alan Doldurma)</h4>
+<pre><code>INJECTION_DEFAULTS: {
+  AMOUNT: '{{AMOUNT}}',
+  CURRENCY: process.env.DEFAULT_CURRENCY || 'TRY',
+  DATE: '{{DATE}}',
+  TYPE: '{{TYPE}}',
+  NAME: '{{NAME}}',
+  FALLBACK: '{{VALUE}}',
+}</code></pre>
+
+<!-- 3.2 -->
+<h3 id="sec3-2">3.2. PostmanCapture.ts — Çekirdek Yakalama Motoru</h3>
+<p>(328 satır) — Bu sınıf, Playwright <code>Page</code> nesnesinin <code>response</code> event'ine hook'lanarak fetch/xhr API trafiğini yakalar.</p>
+
+<h4>Veri Modeli</h4>
+<div class="mermaid">
+classDiagram
+    class CapturedEntry {
+        +CapturedRequest request
+        +CapturedResponse response
+        +string timestamp
+    }
+    class CapturedRequest {
+        +string method
+        +string url
+        +string normalizedUrl
+        +Record headers
+        +string body
+    }
+    class CapturedResponse {
+        +number status
+        +string statusText
+        +Record headers
+        +string body
+    }
+    CapturedEntry --> CapturedRequest
+    CapturedEntry --> CapturedResponse
+</div>
+
+<h4>Yakalama Akışı (Response Listener)</h4>
+<div class="mermaid">
+flowchart TD
+    A["page.on('response')"] --> B{"Resource Type\nfetch/xhr?"}
+    B -->|Hayır| X1["SKIP"]
+    B -->|Evet| C{"URL Hariç\nTutulmuş mu?"}
+    C -->|Evet| X2["SKIP"]
+    C -->|Hayır| D{"Status >= 400?"}
+    D -->|"Evet & !captureFailedRequests"| X3["SKIP"]
+    D -->|"Hayır veya captureFailedRequests"| E["Async IIFE Başlat"]
+    E --> F["Promise.all:\n- Request Headers\n- Response Headers\n- Request Body\n- Response Body"]
+    F --> G["CapturedEntry oluştur"]
+    G --> H["entries dizisine ekle"]
+    H --> I["pendingPromises'a takip et"]
+    style X1 fill:#dc3545,color:#fff
+    style X2 fill:#dc3545,color:#fff
+    style X3 fill:#dc3545,color:#fff
+    style H fill:#28a745,color:#fff
+</div>
+
+<h4>Hassas Header Maskeleme</h4>
+<p><code>normalizeSensitiveHeader()</code> fonksiyonu kimlik bilgilerini otomatik maskeler:</p>
+<table>
+  <thead><tr><th>Header</th><th>Giriş Örneği</th><th>Çıkış</th></tr></thead>
+  <tbody>
+    <tr><td><code>Authorization</code> (Bearer)</td><td><code>Bearer eyJhbGc...</code></td><td><code>Bearer {{AUTH_TOKEN}}</code></td></tr>
+    <tr><td><code>Authorization</code> (Basic)</td><td><code>Basic dXNlcjpw...</code></td><td><code>Basic {{BASIC_CREDENTIALS}}</code></td></tr>
+    <tr><td><code>x-api-key</code> / <code>apikey</code></td><td><code>sk_live_abc123</code></td><td><code>{{API_KEY}}</code></td></tr>
+  </tbody>
+</table>
+<p><strong>Kullanılan Regex'ler:</strong></p>
+<ul>
+  <li><code>/^bearer\s+/i</code> — Bearer prefix tespiti</li>
+  <li><code>/^basic\s+/i</code> — Basic prefix tespiti</li>
+</ul>
+
+<h4>save() — Shard Dosya Yazma</h4>
+<div class="mermaid">
+flowchart LR
+    A["save(testId)"] --> B{"entries.length\n=== 0?"}
+    B -->|Evet| C["No-op (return)"]
+    B -->|Hayır| D["testId sanitize:\n/[^a-zA-Z0-9_-]/g"]
+    D --> E["UUID suffix ekle:\ncrypto.randomUUID()"]
+    E --> F["JSON yaz:\npostman-temp/safe_uuid.json"]
+</div>
+
+<!-- 3.3 -->
+<h3 id="sec3-3">3.3. fixtures.ts — Playwright Fixture Entegrasyonu</h3>
+<p>(141 satır) — <code>playwright-bdd</code>'nin <code>test.extend()</code> mekanizmasını kullanarak her test için otomatik capture sağlar.</p>
+
+<h4>Fixture Yaşam Döngüsü</h4>
+<div class="mermaid">
+sequenceDiagram
+    participant T as Test
+    participant PC as postmanCapture
+    participant AI as _autoInterceptor
+    Note over PC: Fixture oluşturma
+    PC->>PC: new PostmanCapture(page, options)
+    PC->>T: capture nesnesini ver (use)
+    Note over T: Test çalışır
+    T->>T: API çağrıları yapılır
+    T->>T: Traffic otomatik yakalanır
+    Note over AI: Auto teardown (test sonrası)
+    AI->>PC: waitForPending()
+    Note right of AI: Async body okumalarını bekle
+    AI->>PC: removeListener()
+    Note right of AI: Event listener kaldır
+    AI->>PC: save(testInfo.testId)
+    Note right of AI: Shard JSON dosyasını yaz
+</div>
+
+<div class="callout important">
+  <strong>⚠️ Önemli</strong>
+  Tüm teardown adımları ayrı <code>try/catch</code> bloklarında sarmalanmıştır. Bu tasarım, capture hatalarının asla geçen bir testi başarısız yapmamasını garanti eder.
+</div>
+
+<table>
+  <thead><tr><th>Fixture</th><th>Tip</th><th>Auto</th><th>Açıklama</th></tr></thead>
+  <tbody>
+    <tr><td><code>postmanCaptureOptions</code></td><td>Option</td><td>❌</td><td><code>playwright.config.ts</code>'den konfigürasyon</td></tr>
+    <tr><td><code>postmanCapture</code></td><td>Named</td><td>❌</td><td>PostmanCapture instance'ı</td></tr>
+    <tr><td><code>_autoInterceptor</code></td><td>Hidden</td><td>✅</td><td>Otomatik teardown yönetimi</td></tr>
+  </tbody>
+</table>
+
+<!-- 3.4 -->
+<h3 id="sec3-4">3.4. global-teardown.ts — Koleksiyon Üretimi</h3>
+<p>(776 satır) — Tüm testler tamamlandıktan sonra <strong>bir kez</strong> çalışır. Tüm shard dosyalarını birleştirir, deduplicate eder, bankacılık hassas alan dönüşümlerini uygular ve Postman Collection v2.1.0 JSON üretir.</p>
+
+<h4>Orchestration Akışı</h4>
+<div class="mermaid">
+flowchart TD
+    A["globalTeardown() başlar"] --> B["postman-temp/*.json\ntüm shard'ları oku"]
+    B --> C["CapturedEntry birleştir"]
+    C --> D["Dedup: METHOD+PATH+STATUS"]
+    D --> E{"Her benzersiz entry için"}
+    E --> F["autoFixData(request.body)"]
+    F --> G["Response body'de\nsoft-validation tarama"]
+    G --> H["validateCrossFields(request.body)"]
+    H --> I["Postman Request/Response\noluştur"]
+    I --> J["x-generate-tests hint\nekle"]
+    J --> K["Folder'a yönlendir\n(resolveFolderName)"]
+    K --> E
+    E -->|Tamamlandı| L["PostmanCollection birleştir"]
+    L --> M["variable ekle\n(.env + defaults)"]
+    M --> N["postman_collection.json yaz"]
+    N --> O["postman-temp/ temizle"]
+    style A fill:#6f42c1,color:#fff
+    style N fill:#28a745,color:#fff
+    style O fill:#dc3545,color:#fff
+</div>
+
+<h4>autoFixData() — Derinlemesine Veri Dönüşümü</h4>
+<p>Bu fonksiyon, JSON nesnelerini rekürsif olarak işler ve 3 katmanlı bir dönüşüm uygular:</p>
+<div class="mermaid">
+flowchart TD
+    A["autoFixData(obj, flags)"] --> B{"Her key-value\nçifti için"}
+    B --> C{"1. Key bankacılık\nhassas patterne\nuyor mu?"}
+    C -->|"Evet & değer dolu"| D["Değeri {{VAR_NAME}}\nile değiştir"]
+    C -->|Hayır| E{"2. Value analizi:\ndetectValueType()\nIBAN/TCKN/Kart?"}
+    E -->|"Evet, medium+\nconfidence & valid"| F["Postman variable\nile değiştir"]
+    E -->|Hayır| G{"3. Değer null\nveya boş mu?"}
+    G -->|Evet| H{"BANKING_INJECTION\nRULES eşleşiyor mu?"}
+    H -->|Evet| I["Bankacılık placeholder\nenjekte et"]
+    H -->|Hayır| J["Genel placeholder\nenjekte et"]
+    G -->|Hayır| K{"Nested object?"}
+    K -->|Evet| A
+    K -->|Hayır| L["Değeri koru"]
+    B --> M{"key === 'valid'\n&& value === false?"}
+    M -->|Evet| N["flags.hasSoftValidation = true"]
+    style D fill:#e94560,color:#fff
+    style F fill:#e94560,color:#fff
+    style I fill:#ffc107,color:#000
+    style J fill:#ffc107,color:#000
+</div>
+
+<h4>Deterministik Collection ID</h4>
+<pre><code>SHA-1(collectionName + "::" + "YYYY-MM-DD") → UUID v5 formatı</code></pre>
+<p>Bu tasarım, git diff'lerin temiz kalmasını sağlar.</p>
+
+<h4>Folder Yönlendirme (resolveFolderName)</h4>
+<div class="mermaid">
+flowchart TD
+    A["URL girişi"] --> B{"External URL mi?"}
+    B -->|Evet| C["EXTERNAL_SERVICES\nlistesinde bul"]
+    C -->|Bulundu| D["Servis adını döndür"]
+    C -->|Bulunamadı| E["2. seviye domain\nkullan"]
+    B -->|Hayır| F["BASE_URL prefix\nkaldır"]
+    F --> G["'api' segmentini\natla"]
+    G --> H{"Versiyon segmenti?\n/^v\\d+$/i"}
+    H -->|Evet| I["Atla, sonraki\nsegmenti al"]
+    H -->|Hayır| J["Bu segmenti\nkullan"]
+    I --> K["formatFolderLabel():\n- [-_] boşluk\n- Title case\n- Çoklu boşluk normalize"]
+    J --> K
+</div>
+
+<hr>
+
+<!-- ═══════════════ 4. STEP 2 ═══════════════ -->
+<h2 id="sec4">4. STEP 2: e2e-generator — Test Kodu Üretimi</h2>
+
+<!-- 4.1 -->
+<h3 id="sec4-1">4.1. index.ts — Giriş Noktası / Orkestratör</h3>
+<p>(237 satır) — Pipeline'ın giriş noktasıdır. Tüm bileşenleri sıralı olarak çağırır.</p>
+
+<h4>Orkestrasyon Akışı</h4>
+<div class="mermaid">
+flowchart TD
+    A["IIFE Başlat"] --> B["resetContext()"]
+    B --> C["parseCliArgs()"]
+    C --> D["Input JSON oku"]
+    D --> E{"Harvester format\nmı? (array?)"}
+    E -->|Evet| F["Postman formatına\ndönüştür"]
+    E -->|Hayır| G["Direkt kullan"]
+    F --> H["injectDynamicStatusAsserts()"]
+    G --> H
+    H --> I["parseSwaggerConstraints()"]
+    I --> J["extractCollectionVariables()"]
+    J --> K["indexCollectionVariables()"]
+    K --> L["syncCollectionVariablesToEnv()"]
+    L --> M["syncPlaywrightConfig()"]
+    M --> N["ensureTsConfig()"]
+    N --> O["ensurePackageJson()"]
+    O --> P["writeApiTestHelpers()"]
+    P --> Q{"Collection items\nişle"}
+    Q --> R{"Folder mı?"}
+    R -->|Evet| S["processFolder()"]
+    R -->|Hayır| T["buildSpecFileContent()"]
+    S --> Q
+    T --> Q
+    Q -->|Tamamlandı| U["maybeBootstrapAdminAuth()"]
+    U --> V["Rapor: discoveredEnvVars\n+ CHANGE_ME placeholders"]
+    style A fill:#6f42c1,color:#fff
+    style V fill:#28a745,color:#fff
+</div>
+
+<h4>Giriş/Çıkış</h4>
+<table>
+  <thead><tr><th>Yön</th><th>Format</th><th>Açıklama</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Giriş</strong></td><td>Postman Collection JSON</td><td>Standart Postman v2.1.0 collection</td></tr>
+    <tr><td><strong>Giriş</strong></td><td>Harvester Log JSON</td><td><code>{request, response}[]</code> dizisi (otomatik dönüştürülür)</td></tr>
+    <tr><td><strong>Giriş</strong></td><td>Swagger JSON (opsiyonel)</td><td>OpenAPI 2.0 veya 3.0 spesifikasyonu</td></tr>
+    <tr><td><strong>Çıkış</strong></td><td><code>.spec.ts</code> dosyaları</td><td>Playwright API test dosyaları</td></tr>
+    <tr><td><strong>Çıkış</strong></td><td><code>helpers/api-test-helpers.ts</code></td><td>Runtime yardımcı sınıflar</td></tr>
+    <tr><td><strong>Çıkış</strong></td><td><code>playwright.config.ts</code></td><td>Playwright konfigürasyonu</td></tr>
+    <tr><td><strong>Çıkış</strong></td><td><code>tsconfig.json</code></td><td>TypeScript konfigürasyonu</td></tr>
+    <tr><td><strong>Çıkış</strong></td><td><code>package.json</code></td><td>Proje bağımlılıkları</td></tr>
+    <tr><td><strong>Çıkış</strong></td><td><code>.env</code></td><td>Ortam değişkenleri</td></tr>
+  </tbody>
+</table>
+
+<!-- 4.2 -->
+<h3 id="sec4-2">4.2. cli.ts — CLI, Proje İskeleti &amp; Auth Bootstrap</h3>
+<p>(821 satır) — CLI argüman ayrıştırma, proje iskelet dosyaları oluşturma ve interaktif auth bootstrap süreçlerini yönetir.</p>
+
+<h4>CLI Parametreleri</h4>
+<table>
+  <thead><tr><th>Flag</th><th>Açıklama</th><th>Varsayılan</th></tr></thead>
+  <tbody>
+    <tr><td><code>--out-dir</code></td><td>Çıktı dizini</td><td><code>./generated-tests</code></td></tr>
+    <tr><td><code>--swagger</code></td><td>Swagger/OpenAPI JSON yolu</td><td>(yok)</td></tr>
+    <tr><td><code>--runtime-status-mode</code></td><td><code>adaptive</code> veya <code>strict</code></td><td><code>adaptive</code></td></tr>
+    <tr><td><code>--auth-bootstrap</code></td><td>Auth bootstrap modu</td><td><code>auto</code></td></tr>
+    <tr><td><code>--admin-id-refresh</code></td><td>Admin ID otomatik yenileme</td><td><code>false</code></td></tr>
+  </tbody>
+</table>
+
+<h4>Auth Bootstrap Akışı</h4>
+<div class="mermaid">
+sequenceDiagram
+    participant CLI as CLI
+    participant COL as Collection
+    participant ENV as .env
+    participant USR as Kullanıcı (TTY)
+    CLI->>COL: detectCredentialShape()
+    Note right of CLI: email/username/password<br/>alanlarını otomatik tespit et
+    CLI->>ENV: Mevcut .env oku
+    CLI->>CLI: Token eksik mi kontrol et
+    alt Token eksik
+        CLI->>USR: askLine("Login URL?")
+        USR-->>CLI: URL
+        CLI->>USR: askLine("Username/Email?")
+        USR-->>CLI: Kullanıcı adı
+        CLI->>USR: askPassword("Password?")
+        USR-->>CLI: Şifre (gizli)
+        CLI->>ENV: upsertEnvValues()
+        Note right of CLI: .env'e yaz
+    end
+</div>
+
+<h4>Credential Tespit Regex'leri</h4>
+<table>
+  <thead><tr><th>Pattern</th><th>Hedef</th></tr></thead>
+  <tbody>
+    <tr><td><code>/(password|pass|pwd|sifre|şifre)/i</code></td><td>Şifre alanı</td></tr>
+    <tr><td><code>/(email)/i</code></td><td>E-posta alanı</td></tr>
+    <tr><td><code>/(username|user_name|userName|user|login)/i</code></td><td>Kullanıcı adı alanı</td></tr>
+    <tr><td><code>/(token|jwt|bearer)/i</code></td><td>Token değişkeni</td></tr>
+    <tr><td><code>/(base|api).*url|url.*(base|api)/i</code></td><td>Base URL değişkeni</td></tr>
+  </tbody>
+</table>
+
+<!-- 4.3 -->
+<h3 id="sec4-3">4.3. config.ts — Sabitler, Pattern'lar, Hint'ler</h3>
+<p>(542 satır) — Tüm sabitlerin, pattern'ların ve konfigürasyonların merkezidir.</p>
+
+<h4>Güvenlik Fuzz Payload'ları</h4>
+<pre><code>// XSS Payloads
+XSS_FUZZ_PAYLOADS = [
+  '&lt;script&gt;alert(1)&lt;/script&gt;',
+  '&lt;img src=x onerror=alert(1)&gt;',
+  '"&gt;&lt;svg onload=alert(1)&gt;',
+  "javascript:alert(document.cookie)"
+]
+
+// SQL Injection Payloads
+SQLI_FUZZ_PAYLOADS = [
+  "' OR 1=1 --",
+  "1; DROP TABLE users--",
+  "' UNION SELECT NULL,NULL--",
+  "admin'--"
+]</code></pre>
+
+<h4>Status Code Mapping (Mode-Aware)</h4>
+<div class="mermaid">
+graph LR
+    subgraph Adaptive["Adaptive Mode (Esnek)"]
+        AN["Negatif Test"] --> AS["200-599 arası kabul"]
+        AF["Fuzz Test"] --> AFS["200-599 arası kabul"]
+    end
+    subgraph Strict["Strict Mode (Katı)"]
+        SN["Negatif Test"] --> SS["Sadece 400, 422"]
+        SF["Fuzz Test"] --> SFS["Sadece 400, 403, 422"]
+    end
+</div>
+
+<h4>Hint Sistemi</h4>
+<p>Postman item'larının <code>description</code> alanına gömülen HTML yorumları ile test üretimi kontrol edilir:</p>
+<pre><code>&lt;!--x-generate-tests:{"x-soft-validation":true,"x-skip-xss-fuzz":true}--&gt;</code></pre>
+
+<table>
+  <thead><tr><th>Hint Flag</th><th>Tip</th><th>Açıklama</th></tr></thead>
+  <tbody>
+    <tr><td><code>x-soft-validation</code></td><td>boolean</td><td>200 dönüşte <code>valid: false</code> kontrolü</td></tr>
+    <tr><td><code>x-skip-phone-negative</code></td><td>boolean</td><td>Telefon negatif testi atla</td></tr>
+    <tr><td><code>x-skip-xss-fuzz</code></td><td>boolean</td><td>XSS fuzz testi atla</td></tr>
+    <tr><td><code>x-skip-sqli-fuzz</code></td><td>boolean</td><td>SQLi fuzz testi atla</td></tr>
+    <tr><td><code>x-skip-path-traversal</code></td><td>boolean</td><td>Path traversal testi atla</td></tr>
+    <tr><td><code>x-skip-oversized-payload</code></td><td>boolean</td><td>Büyük payload testi atla</td></tr>
+    <tr><td><code>x-skip-method-guard</code></td><td>boolean</td><td>Method guard testi atla</td></tr>
+    <tr><td><code>x-negative-max-scenarios</code></td><td>number</td><td>Maksimum negatif senaryo sayısı</td></tr>
+    <tr><td><code>x-fuzz-expected-statuses</code></td><td>number[]</td><td>Fuzz testleri için beklenen status'lar</td></tr>
+    <tr><td><code>x-method-guard-methods</code></td><td>string[]</td><td>Method guard'da denenecek metotlar</td></tr>
+  </tbody>
+</table>
+
+<h4>30+ Faker Key Pattern</h4>
+<table>
+  <thead><tr><th>Pattern Adı</th><th>Regex</th><th>Faker Token</th></tr></thead>
+  <tbody>
+    <tr><td><code>FAKER_EMAIL_KEY_PATTERN</code></td><td><code>/email/i</code></td><td><code>__COPILOT_FAKER_EMAIL__</code></td></tr>
+    <tr><td><code>FAKER_IBAN_PATTERN</code></td><td><code>/iban/i</code></td><td><code>__COPILOT_FAKER_IBAN__</code></td></tr>
+    <tr><td><code>FAKER_TCKN_PATTERN</code></td><td><code>/tckn|tc_?kimlik/i</code></td><td><code>__COPILOT_FAKER_TCKN__</code></td></tr>
+    <tr><td><code>FAKER_CREDIT_CARD_PATTERN</code></td><td><code>/card.?number|credit.?card|pan\b/i</code></td><td><code>__COPILOT_FAKER_CREDIT_CARD__</code></td></tr>
+    <tr><td><code>FAKER_AMOUNT_PATTERN</code></td><td><code>/amount|tutar|miktar/i</code></td><td><code>__COPILOT_FAKER_AMOUNT__</code></td></tr>
+    <tr><td><code>FAKER_PHONE_PATTERN</code></td><td><code>/phone|telefon|mobile|gsm/i</code></td><td><code>__COPILOT_FAKER_PHONE__</code></td></tr>
+    <tr><td><code>FAKER_SWIFT_BIC_PATTERN</code></td><td><code>/swift|bic/i</code></td><td><code>__COPILOT_FAKER_SWIFT_BIC__</code></td></tr>
+    <tr><td><code>FAKER_VKN_PATTERN</code></td><td><code>/vkn|vergi.?no|tax.?id/i</code></td><td><code>__COPILOT_FAKER_VKN__</code></td></tr>
+    <tr><td><code>FAKER_ACCOUNT_TYPE_PATTERN</code></td><td><code>/account.?type|hesap.?tip/i</code></td><td><code>__COPILOT_FAKER_ACCOUNT_TYPE__</code></td></tr>
+    <tr><td><code>FAKER_TRANSACTION_TYPE_PATTERN</code></td><td><code>/transaction.?type|islem.?tip/i</code></td><td><code>__COPILOT_FAKER_TRANSACTION_TYPE__</code></td></tr>
+  </tbody>
+</table>
+
+<!-- 4.4 -->
+<h3 id="sec4-4">4.4. context.ts — Global Durum Yönetimi</h3>
+<p>(54 satır) — Generator süresince kullanılan global mutable state'i yönetir.</p>
+
+<div class="mermaid">
+classDiagram
+    class GeneratorContext {
+        +Set discoveredEnvVars
+        +Map collectionEnvNameByKey
+        +Map collectionEnvNameByLowerKey
+        +CollectionLiteralReplacement[] collectionLiteralReplacements
+    }
+    class CollectionLiteralReplacement {
+        +string value
+        +string token
+    }
+    GeneratorContext --> CollectionLiteralReplacement
+</div>
+
+<table>
+  <thead><tr><th>Alan</th><th>Açıklama</th></tr></thead>
+  <tbody>
+    <tr><td><code>discoveredEnvVars</code></td><td>Generator tarafından keşfedilen ortam değişkenleri</td></tr>
+    <tr><td><code>collectionEnvNameByKey</code></td><td>Collection variable adı → env key eşleme</td></tr>
+    <tr><td><code>collectionEnvNameByLowerKey</code></td><td>Case-insensitive lookup</td></tr>
+    <tr><td><code>collectionLiteralReplacements</code></td><td>Sabit değer → <code>{{token}}</code> dönüşüm listesi</td></tr>
+  </tbody>
+</table>
+
+<!-- 4.5 -->
+<h3 id="sec4-5">4.5. parser.ts — Postman Collection Parsing</h3>
+<p>(607 satır) — Postman Collection'ı ayrıştırır, değişkenleri çözer ve Postman test script'lerinden assertion'ları çıkarır.</p>
+
+<h4>Postman Assertion Parsing</h4>
+<table>
+  <thead><tr><th>Postman Pattern</th><th>Playwright Karşılığı</th></tr></thead>
+  <tbody>
+    <tr><td><code>pm.response.to.have.status(200)</code></td><td><code>ResponseValidator.expectStatus(response, 200)</code></td></tr>
+    <tr><td><code>pm.expect([200,201]).to.include(pm.response.code)</code></td><td><code>ResponseValidator.expectStatus(response, [200, 201])</code></td></tr>
+    <tr><td><code>pm.expect(jsonData.field).to.eql(value)</code></td><td><code>expect(jsonData?.field).toEqual(value)</code></td></tr>
+    <tr><td><code>pm.expect(typeof jsonData.field).to.eql('string')</code></td><td><code>expect(typeof jsonData?.field).toBe('string')</code></td></tr>
+    <tr><td><code>pm.expect(jsonData).to.have.property('key')</code></td><td><code>expect(jsonData ?? {}).toHaveProperty('key')</code></td></tr>
+    <tr><td><code>pm.expect(jsonData).to.be.an('object')</code></td><td><code>ResponseValidator.expectObject(jsonData)</code></td></tr>
+    <tr><td><code>if (pm.response.code === 200) { ... }</code></td><td>Koşullu assertion blokları</td></tr>
+  </tbody>
+</table>
+
+<h4>Assertion Parsing Regex'leri</h4>
+<div class="mermaid">
+graph TD
+    A["Postman Test Script"] --> B["parseAssertionLines()"]
+    B --> C["/pm\.response\.to\.have\.status/g"]
+    B --> D["/pm\.expect\(\[...\]\)\.to\.include/g"]
+    B --> E["/pm\.expect\(jsonData...\)\.to\.eql/g"]
+    B --> F["/pm\.expect\(typeof jsonData...\)/g"]
+    B --> G["/pm\.expect\(jsonData\)\.to\.have\.property/g"]
+    B --> H["/if\(pm\.response\.code === ...\)/g"]
+    C --> I["StatusAssertion"]
+    D --> J["MultiStatusAssertion"]
+    E --> K["ValueEqualAssertion"]
+    F --> L["TypeAssertion"]
+    G --> M["PropertyAssertion"]
+    H --> N["ConditionalBlock"]
+</div>
+
+<h4>Template Variable Çözümleme</h4>
+<div class="mermaid">
+flowchart LR
+    A["'{{BASE_URL}}/api/users'"] --> B["postmanVarsToTemplate()"]
+    B --> C["Regex: /\\{\\{\\s*..\\s*\\}\\}/g"]
+    C --> D["resolveTemplateEnvName('BASE_URL')"]
+    D --> E["Collection map lookup\nfallback: toEnvName()"]
+    E --> F["${EnvHelpers.resolveVar(...)}"]
+</div>
+
+<!-- 4.6 -->
+<h3 id="sec4-6">4.6. faker.ts — Faker Token Sistemi &amp; Runtime Yardımcıları</h3>
+<p>(839 satır) — Faker data üretimi ve runtime yardımcı sınıfların kaynak kodunu üretir.</p>
+
+<h4>Token Enjeksiyon Akışı</h4>
+<div class="mermaid">
+flowchart TD
+    A["JSON Request Body"] --> B["applyFakerTokens()"]
+    B --> C{"Her key-value\nçifti için"}
+    C --> D{"Auth endpoint mi?\n/\\/(login|auth\\/token|signin)/i"}
+    D -->|Evet| E["Username/Password\n→ __DUMMY_AUTH_*__"]
+    D -->|Hayır| F{"Key pattern\neşleşiyor mu?"}
+    F -->|"email pattern"| G["__COPILOT_FAKER_EMAIL__"]
+    F -->|"iban pattern"| H["__COPILOT_FAKER_IBAN__"]
+    F -->|"tckn pattern"| I["__COPILOT_FAKER_TCKN__"]
+    F -->|"amount pattern"| J["__COPILOT_FAKER_AMOUNT__"]
+    F -->|"phone pattern"| K["__COPILOT_FAKER_PHONE__"]
+    F -->|"credit card"| L["__COPILOT_FAKER_CREDIT_CARD__"]
+    F -->|"...30+ pattern"| M["İlgili token"]
+    N["replaceFakerTokens()"] --> O["Token → faker.js\nifade dönüşümü"]
+    style B fill:#6f42c1,color:#fff
+    style N fill:#e94560,color:#fff
+</div>
+
+<h4>Token → Faker.js Dönüşüm Tablosu</h4>
+<table>
+  <thead><tr><th>Token</th><th>Faker.js / DataHelpers Çıktısı</th></tr></thead>
+  <tbody>
+    <tr><td><code>__COPILOT_FAKER_EMAIL__</code></td><td><code>faker.internet.email()</code></td></tr>
+    <tr><td><code>__COPILOT_FAKER_IBAN__</code></td><td><code>DataHelpers.iban()</code></td></tr>
+    <tr><td><code>__COPILOT_FAKER_TCKN__</code></td><td><code>DataHelpers.tckn()</code></td></tr>
+    <tr><td><code>__COPILOT_FAKER_CREDIT_CARD__</code></td><td><code>faker.finance.creditCardNumber()</code></td></tr>
+    <tr><td><code>__COPILOT_FAKER_AMOUNT__</code></td><td><code>faker.number.float({min:1, max:10000, fractionDigits:2})</code></td></tr>
+    <tr><td><code>__COPILOT_FAKER_PHONE__</code></td><td><code>faker.phone.number()</code></td></tr>
+    <tr><td><code>__COPILOT_FAKER_SWIFT_BIC__</code></td><td><code>DataHelpers.swiftBic()</code></td></tr>
+    <tr><td><code>__COPILOT_FAKER_VKN__</code></td><td><code>DataHelpers.vkn()</code></td></tr>
+    <tr><td><code>__COPILOT_FUTURE_DATE__</code></td><td><code>DataHelpers.getFutureDateString(30)</code></td></tr>
+  </tbody>
+</table>
+
+<h4>Runtime Yardımcı Sınıflar (Üretilen Kod)</h4>
+<p><code>buildApiTestHelpersContent()</code> fonksiyonu 830+ satırlık TypeScript kodu üretir:</p>
+<div class="mermaid">
+classDiagram
+    class EnvHelpers {
+        +requireEnv(key) string
+        +requireMany(keys) Record
+        +resolveVar(candidates, requestVars) string
+    }
+    class DataHelpers {
+        +newRequestVars() Record
+        +isoDate(offsetDays) string
+        +getFutureDateString(offsetDays) string
+        +tckn() string
+        +iban(countryCode) string
+        +vkn() string
+        +swiftBic() string
+        +accountType() string
+        +transactionType() string
+        +merchantId() string
+        +uuid() string
+        +refreshAuthTokenIfNeeded() Promise
+    }
+    class ResponseValidator {
+        +expectStatus(response, expected) void
+        +expectOk(response) void
+        +safeJson(response) object
+        +expectObject(data) void
+        +expectStringField(data, path) void
+        +expectNumberField(data, path) void
+    }
+    class FieldValidators {
+        +validateIban(value) IbanResult
+        +validateTckn(value) boolean
+        +validateLuhn(value) boolean
+        +validateVkn(value) boolean
+        +generateInvalidIban() string
+        +generateInvalidTckn() string
+    }
+</div>
+
+<!-- 4.7 -->
+<h3 id="sec4-7">4.7. swagger.ts — Swagger/OpenAPI Entegrasyonu</h3>
+<p>(551 satır) — OpenAPI 2.0 ve 3.0 spesifikasyonlarını ayrıştırır, kısıtları çıkarır ve Zod şema kodu üretir.</p>
+
+<h4>$ref Çözümleme Akışı</h4>
+<div class="mermaid">
+flowchart TD
+    A["Schema Node"] --> B{"$ref var mı?"}
+    B -->|Evet| C["resolveJsonPointerValue()"]
+    C --> D["Döngüsel ref\nkoruması (seenRefs)"]
+    D --> E["Çözümlenmiş\nschema node"]
+    B -->|Hayır| F{"allOf var mı?"}
+    F -->|Evet| G["mergeSwaggerSchemas()\ntüm parçaları birleştir"]
+    F -->|Hayır| H{"oneOf/anyOf?"}
+    H -->|Evet| I["İlk alternatifi\nkullan"]
+    H -->|Hayır| J["Doğrudan\nnormalize et"]
+</div>
+
+<h4>Zod Şema Üretim Stratejisi</h4>
+<div class="mermaid">
+flowchart TD
+    A["Sample Response + Swagger Schema"] --> B["generateZodSchemaString()"]
+    B --> C{"Swagger format\nvar mı?"}
+    C -->|email| D["z.string().email()"]
+    C -->|uuid| E["z.string().uuid()"]
+    C -->|"date-time"| F["z.string().datetime()"]
+    C -->|iban| G["z.string().regex(IBAN_REGEX)"]
+    C -->|tckn| H["z.string().regex(TCKN_REGEX)"]
+    C -->|Yok| I{"Veri tipi?"}
+    I -->|string| J["z.string()"]
+    I -->|number| K["z.number()"]
+    I -->|boolean| L["z.boolean()"]
+    I -->|object| M["z.object({...})\nrekürsif"]
+    I -->|array| N["z.array()\nrekürsif"]
+    J --> O{"Kısıtlar?"}
+    O -->|minLength| P[".min(n)"]
+    O -->|maxLength| Q[".max(n)"]
+    O -->|enum| R["z.enum([...])"]
+    K --> S{"Kısıtlar?"}
+    S -->|minimum| T[".min(n)"]
+    S -->|maximum| U[".max(n)"]
+    S -->|integer| V[".int()"]
+</div>
+
+<!-- 4.8 -->
+<h3 id="sec4-8">4.8. validators.ts — Algoritmik Doğrulayıcılar</h3>
+<p>(1184 satır) — 28 farklı alan tipi için algoritmik doğrulama, alan sınıflandırma ve geçersiz değer üretimi sağlar.</p>
+
+<h4>FieldType Enum (28 Tip)</h4>
+<pre><code>iban, tckn, luhn, vkn, email, phone, uuid, swift_bic, iso_date,
+amount, currency, jwt, ip, credit_card, name, username, password,
+age, avatar, city, country, address, company, account_type,
+transaction_type, merchant_id, reference, branch_code,
+account_number, unknown</code></pre>
+
+<h4>Üç Seviyeli Alan Sınıflandırma</h4>
+<div class="mermaid">
+flowchart TD
+    A["classifyField(key, value)"] --> B{"1. Swagger\nformat var mı?"}
+    B -->|Evet| C["En yüksek öncelik\nSwagger formatı kullan"]
+    B -->|Hayır| D{"2. Hint\n(x-field-type) var mı?"}
+    D -->|Evet| E["Kullanıcı override\nkullan"]
+    D -->|Hayır| F{"3. Key regex\neşleşiyor mu?"}
+    F -->|Evet| G["Key bazlı\ntahmin"]
+    F -->|Hayır| H{"4. Value analizi\n(detectValueType)"}
+    H -->|Evet| I["Algoritmik\ntespit"]
+    H -->|Hayır| J["unknown"]
+    G --> K{"Key + Value\naynı tip mi?"}
+    K -->|Evet| L["Yüksek güven"]
+    K -->|Hayır| M["Key kazanır"]
+    style C fill:#28a745,color:#fff
+    style L fill:#28a745,color:#fff
+</div>
+
+<h4>Validatör Algoritmaları Özeti</h4>
+<table>
+  <thead><tr><th>Validatör</th><th>Standart</th><th>Algoritma</th></tr></thead>
+  <tbody>
+    <tr><td><code>validateIban()</code></td><td>ISO 13616</td><td>70+ ülke uzunluk tablosu + MOD-97 checksum</td></tr>
+    <tr><td><code>validateTckn()</code></td><td>TR Kimlik No</td><td>11 hane, d10=(sumOdd×7−sumEven)%10, d11=sumFirst10%10</td></tr>
+    <tr><td><code>validateLuhn()</code></td><td>ISO/IEC 7812</td><td>13-19 hane, Luhn MOD-10 algoritması</td></tr>
+    <tr><td><code>validateVkn()</code></td><td>TR Vergi No</td><td>10 hane, MOD-11 modüler aritmetik</td></tr>
+    <tr><td><code>validateEmail()</code></td><td>RFC 5322</td><td>Regex, uzunluk 3-254</td></tr>
+    <tr><td><code>validatePhone()</code></td><td>E.164</td><td><code>+?[1-9]\d{6,14}</code>, 20+ ülke prefix</td></tr>
+    <tr><td><code>validateUuid()</code></td><td>RFC 4122</td><td>v1-v5 UUID regex</td></tr>
+    <tr><td><code>validateSwiftBic()</code></td><td>ISO 9362</td><td>8/11 karakter</td></tr>
+  </tbody>
+</table>
+
+<h4>Geçersiz Değer Üretimi (Checksum Kırma)</h4>
+<table>
+  <thead><tr><th>Fonksiyon</th><th>Strateji</th></tr></thead>
+  <tbody>
+    <tr><td><code>generateInvalidIban(countryCode)</code></td><td>Doğru uzunluk + format, check digits = "00"</td></tr>
+    <tr><td><code>generateInvalidTckn()</code></td><td>11 hane first≠0, d10 = doğru+1</td></tr>
+    <tr><td><code>generateInvalidLuhn()</code></td><td>16 hane Visa BIN, check digit = doğru+1</td></tr>
+    <tr><td><code>generateInvalidVkn()</code></td><td>10 hane, check digit = doğru+1</td></tr>
+  </tbody>
+</table>
+
+<div class="callout tip">
+  <strong>💡 İpucu</strong>
+  Bu strateji, format açısından doğru ancak checksum açısından yanlış değerler üretir. Böylece API'nin sadece format değil, algoritma bazlı doğrulama yapıp yapmadığı test edilir.
+</div>
+
+<h4>Cross-Field Validasyon</h4>
+<table>
+  <thead><tr><th>Kural</th><th>Açıklama</th><th>Örnek</th></tr></thead>
+  <tbody>
+    <tr><td>IBAN-Currency Mismatch</td><td>IBAN ülkesi ile para birimi uyumsuzluğu</td><td>TR IBAN + EUR → hata</td></tr>
+    <tr><td>Date Range</td><td>Başlangıç tarihi bitiş tarihinden sonra</td><td>startDate &gt; endDate → hata</td></tr>
+    <tr><td>Same Sender/Receiver</td><td>Gönderici ve alıcı IBAN aynı</td><td>senderIban === receiverIban → hata</td></tr>
+    <tr><td>Negative Amount</td><td>Tutar negatif</td><td>amount &lt; 0 → hata</td></tr>
+    <tr><td>Card Field Completeness</td><td>Kart numarası var ama CVV/expiry yok</td><td>cardNumber ✓, cvv ✗ → hata</td></tr>
+  </tbody>
+</table>
+
+<!-- 4.9 -->
+<h3 id="sec4-9">4.9. generator-blocks.ts — Test Blok Üretim Motoru</h3>
+<p>(1483 satır) — Test kodunun asıl üretildiği ana motordur. Pozitif, negatif, güvenlik ve fuzz test blokları üretir.</p>
+
+<h4>Test Blok Tipleri</h4>
+<div class="mermaid">
+graph TD
+    subgraph Positive["Pozitif Testler"]
+        P1["buildTestBlock()"]
+        P2["buildFakerVariantTestBlock()"]
+        P3["buildSmartDeleteTestBlock()"]
+    end
+    subgraph Negative["Negatif Testler"]
+        N1["Format Validasyon\n(email, phone, TCKN, IBAN)"]
+        N2["Checksum Validasyon\n(MOD-97, MOD-10, MOD-11)"]
+        N3["Amount Boundary\n(negatif, sıfır, overflow)"]
+        N4["Cross-Field\n(tarih, IBAN-currency)"]
+        N5["Swagger Constraint\n(maxLength, minLength, type)"]
+        N6["Inferred Schema\n(null, empty, type mismatch)"]
+    end
+    subgraph Security["Güvenlik Testleri"]
+        S1["XSS Fuzz\n(4 payload)"]
+        S2["SQLi Fuzz\n(4 payload)"]
+        S3["Path Traversal\n(../../etc/passwd)"]
+        S4["Oversized Payload\n(3000 karakter)"]
+        S5["Method Guard\n(yanlış HTTP metodu)"]
+        S6["Invalid JWT"]
+        S7["Malformed JSON"]
+    end
+    style Positive fill:#1a472a,color:#fff
+    style Negative fill:#4a1a1a,color:#fff
+    style Security fill:#1a1a4a,color:#fff
+</div>
+
+<h4>buildAutoNegativeTestBlocks() — Negatif Test Üretim Motoru</h4>
+<div class="mermaid">
+flowchart TD
+    A["Request Body JSON"] --> B["Alan analizi:\nclassifyField() her key için"]
+    B --> C{"Format\nvalidasyon?"}
+    C -->|email| D["Geçersiz email testi"]
+    C -->|phone| E["Geçersiz telefon testi"]
+    C -->|tckn| F["Geçersiz TCKN testi"]
+    C -->|iban| G["Geçersiz IBAN testi"]
+    B --> H{"Checksum\ntesti?"}
+    H -->|iban| I["generateInvalidIban() → MOD-97 bozuk"]
+    H -->|tckn| J["generateInvalidTckn() → checksum bozuk"]
+    H -->|luhn| K["generateInvalidLuhn() → Luhn bozuk"]
+    H -->|vkn| L["generateInvalidVkn() → MOD-11 bozuk"]
+    B --> M{"Swagger\nconstraint?"}
+    M -->|maxLength| N["maxLength+10 karakter"]
+    M -->|minLength| O["minLength-1 karakter"]
+    M -->|"type: string"| P["Number gönder"]
+    M -->|"type: number"| Q["Boolean gönder"]
+    B --> R["Cross-field testleri"]
+    R --> S["validateCrossFields() sonuçlarından üret"]
+    T["URL + Headers"] --> U["Path traversal testleri"]
+    T --> V["Method guard testleri"]
+    T --> W["Invalid JWT testi"]
+    A --> X["Oversized payload\n(en uzun string alanı)"]
+    A --> Y["Malformed JSON\n(truncated body)"]
+    style A fill:#6f42c1,color:#fff
+</div>
+
+<h4>Negatif Test Emoji Sistemi</h4>
+<table>
+  <thead><tr><th>Emoji</th><th>Kategori</th><th>Kullanım</th></tr></thead>
+  <tbody>
+    <tr><td>🔥</td><td>KRİTİK ZAFİYET</td><td>Malformed JSON crash testleri</td></tr>
+    <tr><td>⚠️</td><td>SECURITY</td><td>XSS, SQLi, path traversal</td></tr>
+    <tr><td>🚫</td><td>NEGATIVE</td><td>Format, checksum, boundary testleri</td></tr>
+  </tbody>
+</table>
+
+<h4>buildSpecFileContent() — Spec Dosya Montajı</h4>
+<div class="mermaid">
+flowchart TD
+    A["buildSpecFileContent()"] --> B["Import'lar:\n- playwright/test\n- @faker-js/faker\n- zod\n- helpers"]
+    B --> C["requiredEnv const:\ncollectRequiredEnvNames()"]
+    C --> D["test.describe() bloğu"]
+    D --> E["test.beforeAll():\n- auth refresh\n- entity refresh"]
+    E --> F{"Her request için"}
+    F --> G["buildTestBlock()\n(pozitif test)"]
+    F --> H["buildFakerVariantTestBlock() x 2\n(data-driven varyantlar)"]
+    F --> I["buildAutoNegativeTestBlocks()\n(negatif + güvenlik)"]
+    F --> J["buildSmartDeleteTestBlock()\n(DELETE endpointleri için)"]
+    G --> K[".spec.ts dosya içeriği"]
+    H --> K
+    I --> K
+    J --> K
+</div>
+
+<!-- 4.10 -->
+<h3 id="sec4-10">4.10. generator-utils.ts — JSON Path Yardımcıları</h3>
+<p>(312 satır) — JSON nesnelerinde path navigasyonu ve negatif test blok oluşturma yardımcıları.</p>
+
+<h4>JSON Path Fonksiyonları</h4>
+<table>
+  <thead><tr><th>Fonksiyon</th><th>Açıklama</th><th>Örnek</th></tr></thead>
+  <tbody>
+    <tr><td><code>collectMatchingKeyPaths(obj, regex)</code></td><td>Regex'e uyan tüm key path'leri bul</td><td><code>amount</code> → <code>["payment", "amount"]</code></td></tr>
+    <tr><td><code>collectStringLeafPaths(obj)</code></td><td>Tüm string yaprak path'leri</td><td><code>["user", "name"]</code>, <code>["user", "email"]</code></td></tr>
+    <tr><td><code>setValueAtPath(obj, path, value)</code></td><td>Nested path'e değer set et</td><td><code>setValueAtPath(obj, ["a","b"], 42)</code></td></tr>
+    <tr><td><code>getValueAtPath(obj, path)</code></td><td>Nested path'ten değer oku</td><td><code>getValueAtPath(obj, ["a","b"])</code> → 42</td></tr>
+    <tr><td><code>findLongestStringFieldPath(obj)</code></td><td>En uzun string alanı bul</td><td>Oversized payload için hedef</td></tr>
+    <tr><td><code>deepCloneJsonValue(obj)</code></td><td>Derin kopyalama</td><td>structuredClone fallback</td></tr>
+  </tbody>
+</table>
+
+<h4>buildNegativeRequestBlock() — Negatif Test Şablonu</h4>
+<pre><code>test('🚫 [NEGATIVE] endpoint_name — title_suffix', async ({ request }) => {
+  // Mail API atla kontrolü
+  // Pre-request variable atamaları
+  // Request gönderimi
+  // Status kodu kontrolü
+  // Soft validation assertion (opsiyonel)
+  // Forbidden response substring kontrolü (XSS/SQLi)
+  // Malformed JSON crash uyarısı (opsiyonel)
+});</code></pre>
+
+<hr>
+
+<!-- ═══════════════ 5. REGEX MOTORU ═══════════════ -->
+<h2 id="sec5">5. Regex Motoru — Tüm Pattern Kataloğu</h2>
+<p>Pipeline boyunca <strong>50+ regex pattern</strong> kullanılır. İşlevlerine göre gruplandırılmış tam katalog:</p>
+
+<h3>5.1. Güvenlik &amp; Maskeleme</h3>
+<table>
+  <thead><tr><th>Pattern</th><th>Dosya</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>/^bearer\s+/i</code></td><td>PostmanCapture, global-teardown</td><td>Bearer auth tespiti</td></tr>
+    <tr><td><code>/^basic\s+/i</code></td><td>PostmanCapture, global-teardown</td><td>Basic auth tespiti</td></tr>
+  </tbody>
+</table>
+
+<h3>5.2. Bankacılık Hassas Alan Tespiti (12 Pattern)</h3>
+<table>
+  <thead><tr><th>Pattern</th><th>Hedef Değişken</th></tr></thead>
+  <tbody>
+    <tr><td><code>/^id$|accountid|account_id/</code></td><td><code>ACCOUNT_ID</code></td></tr>
+    <tr><td><code>/transactionid|transaction_id/</code></td><td><code>TRANSACTION_ID</code></td></tr>
+    <tr><td><code>/customerid|customer_id|client_?id|kunden_?id/</code></td><td><code>CUSTOMER_ID</code></td></tr>
+    <tr><td><code>/userid|user_id|utilisateur_?id/</code></td><td><code>USER_ID</code></td></tr>
+    <tr><td><code>/\biban\b|hesap_?no|bank_?account|rekening|kontonummer|compte/</code></td><td><code>IBAN</code></td></tr>
+    <tr><td><code>/\btckn\b|tc_no|kimlik_no|national_?id|id_?number|cin_?no/</code></td><td><code>TCKN</code></td></tr>
+    <tr><td><code>/\bvkn\b|vergi_?no|tax_?id|fiscal_?id/</code></td><td><code>VKN</code></td></tr>
+    <tr><td><code>/cardnumber|card_number|\bpan\b|card_?no|credit_?card|debit_?card/</code></td><td><code>CARD_NUMBER</code></td></tr>
+    <tr><td><code>/merchantid|merchant_?id|merchant_?code|store_?id/</code></td><td><code>MERCHANT_ID</code></td></tr>
+    <tr><td><code>/terminalid|terminal_?id|acquirer_?id|pos_?id/</code></td><td><code>TERMINAL_ID</code></td></tr>
+    <tr><td><code>/reservationid|reservation_id|booking_?id|booking_?ref/</code></td><td><code>RESERVATION_ID</code></td></tr>
+    <tr><td><code>/resourceid|resource_id/</code></td><td><code>RESOURCE_ID</code></td></tr>
+  </tbody>
+</table>
+
+<h3>5.3. Bankacılık Enjeksiyon (7 Pattern)</h3>
+<table>
+  <thead><tr><th>Pattern</th><th>Enjekte Edilen Değer</th></tr></thead>
+  <tbody>
+    <tr><td><code>/\biban\b|hesap_?no/</code></td><td><code>{{IBAN}}</code></td></tr>
+    <tr><td><code>/\btckn\b|tc_no|kimlik_no/</code></td><td><code>{{TCKN}}</code></td></tr>
+    <tr><td><code>/\bvkn\b|vergi_?no/</code></td><td><code>{{VKN}}</code></td></tr>
+    <tr><td><code>/amount|tutar/</code></td><td><code>{{AMOUNT}}</code></td></tr>
+    <tr><td><code>/currency|doviz|para_?birimi/</code></td><td><code>TRY</code> (veya env)</td></tr>
+    <tr><td><code>/swift|bic/</code></td><td><code>{{SWIFT_BIC}}</code></td></tr>
+    <tr><td><code>/cardnumber|\bpan\b/</code></td><td><code>{{CARD_NUMBER}}</code></td></tr>
+  </tbody>
+</table>
+
+<h3>5.4. Faker Key Eşleştirme (30+ Pattern)</h3>
+<table>
+  <thead><tr><th>Pattern</th><th>Token</th></tr></thead>
+  <tbody>
+    <tr><td><code>/email/i</code></td><td><code>__COPILOT_FAKER_EMAIL__</code></td></tr>
+    <tr><td><code>/iban/i</code></td><td><code>__COPILOT_FAKER_IBAN__</code></td></tr>
+    <tr><td><code>/tckn|tc_?kimlik/i</code></td><td><code>__COPILOT_FAKER_TCKN__</code></td></tr>
+    <tr><td><code>/card.?number|credit.?card|\bpan\b/i</code></td><td><code>__COPILOT_FAKER_CREDIT_CARD__</code></td></tr>
+    <tr><td><code>/amount|tutar|miktar/i</code></td><td><code>__COPILOT_FAKER_AMOUNT__</code></td></tr>
+    <tr><td><code>/phone|telefon|mobile|gsm/i</code></td><td><code>__COPILOT_FAKER_PHONE__</code></td></tr>
+    <tr><td><code>/swift|bic/i</code></td><td><code>__COPILOT_FAKER_SWIFT_BIC__</code></td></tr>
+    <tr><td><code>/vkn|vergi.?no|tax.?id/i</code></td><td><code>__COPILOT_FAKER_VKN__</code></td></tr>
+    <tr><td><code>/name|ad|isim/i</code></td><td><code>__COPILOT_FAKER_NAME__</code></td></tr>
+    <tr><td><code>/city|sehir|şehir/i</code></td><td><code>__COPILOT_FAKER_CITY__</code></td></tr>
+    <tr><td><code>/country|ulke|ülke/i</code></td><td><code>__COPILOT_FAKER_COUNTRY__</code></td></tr>
+    <tr><td><code>/address|adres/i</code></td><td><code>__COPILOT_FAKER_ADDRESS__</code></td></tr>
+    <tr><td><code>/uuid/i</code></td><td><code>__COPILOT_FAKER_UUID__</code></td></tr>
+  </tbody>
+</table>
+
+<h3>5.5. Postman Parsing</h3>
+<table>
+  <thead><tr><th>Pattern</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>/\{\{\s*([^}]+?)\s*\}\}/g</code></td><td><code>{{variable}}</code> çıkarma</td></tr>
+    <tr><td><code>/^[A-Za-z][A-Za-z0-9_.:-]*$/</code></td><td>Güvenli Postman var adı</td></tr>
+    <tr><td><code>/pm\.response\.to\.have\.status\(\s*(\d{3})\s*\)/g</code></td><td>Status assertion</td></tr>
+    <tr><td><code>/pm\.expect\(\s*\[([^\]]+)\]\s*\)\.to\.include/g</code></td><td>Multi-status assertion</td></tr>
+    <tr><td><code>/pm\.expect\(\s*jsonData(path)\s*\)\.to\.eql/g</code></td><td>Value equality assertion</td></tr>
+    <tr><td><code>/pm\.expect\(\s*typeof\s+jsonData/g</code></td><td>Type assertion</td></tr>
+    <tr><td><code>/pm\.expect\(\s*jsonData\s*\)\.to\.have\.property/g</code></td><td>Property assertion</td></tr>
+    <tr><td><code>/if\s*\(\s*pm\.response\.code\s*===\s*(\d{3})\s*\)/g</code></td><td>Conditional block</td></tr>
+  </tbody>
+</table>
+
+<h3>5.6. URL &amp; Path İşleme</h3>
+<table>
+  <thead><tr><th>Pattern</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>/\/$/</code></td><td>Trailing slash kaldırma</td></tr>
+    <tr><td><code>/^v\d+$/i</code></td><td>API versiyon segmenti tespiti</td></tr>
+    <tr><td><code>/[-_]/g</code></td><td>Folder label formatlama</td></tr>
+    <tr><td><code>/\b\w/g</code></td><td>Title case dönüşümü</td></tr>
+    <tr><td><code>/\s{2,}/g</code></td><td>Çoklu boşluk normalizasyonu</td></tr>
+    <tr><td><code>/^https?:\/\/[^/]+/</code></td><td>URL host kaldırma</td></tr>
+  </tbody>
+</table>
+
+<h3>5.7. Dosya &amp; Ortam</h3>
+<table>
+  <thead><tr><th>Pattern</th><th>Amaç</th></tr></thead>
+  <tbody>
+    <tr><td><code>/[^a-zA-Z0-9_-]/g</code></td><td>Test ID sanitize</td></tr>
+    <tr><td><code>/-/g</code></td><td>UUID tire kaldırma</td></tr>
+    <tr><td><code>/^export\s+/</code></td><td>.env export prefix kaldırma</td></tr>
+    <tr><td><code>/^[A-Za-z_][A-Za-z0-9_]*$/</code></td><td>Env key format doğrulama</td></tr>
+    <tr><td><code>/^(['"])(.*)\\1$/</code></td><td>Çevreleyen tırnak kaldırma</td></tr>
+    <tr><td><code>/[^a-z0-9]+/g</code></td><td>Dosya segmenti sanitize</td></tr>
+    <tr><td><code>/([a-z0-9])([A-Z])/g</code></td><td>camelCase → UPPER_SNAKE dönüşüm</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<!-- ═══════════════ 6. TEST ÜRETİM STRATEJİSİ ═══════════════ -->
+<h2 id="sec6">6. Test Üretim Stratejisi</h2>
+<p>Pipeline <strong>14 farklı test kategorisi</strong> üretir:</p>
+
+<div class="mermaid">
+graph TD
+    subgraph Cat1["Fonksiyonel Testler"]
+        T1["Pozitif Test\n(faker data + assertion)"]
+        T2["Data-Driven Varyantlar\n(2 varyant/endpoint)"]
+        T3["Akıllı Silme\n(oluştur → sil zinciri)"]
+    end
+    subgraph Cat2["Validasyon Testleri"]
+        T4["Format Validasyon\n(geçersiz email/phone/TCKN/IBAN)"]
+        T5["Checksum Testleri\n(bozuk MOD-97/MOD-10/MOD-11)"]
+        T6["Sınır Testleri\n(negatif tutar, overflow)"]
+        T7["Cross-Field\n(tarih aralığı, IBAN-currency)"]
+    end
+    subgraph Cat3["Güvenlik Testleri"]
+        T8["XSS Fuzz\n(4 payload)"]
+        T9["SQLi Fuzz\n(4 payload)"]
+        T10["Path Traversal\n(../../etc/passwd)"]
+        T11["Oversized Payload\n(3000 karakter)"]
+        T12["Method Guard\n(yanlış HTTP metodu)"]
+        T13["Invalid JWT"]
+        T14["Malformed JSON"]
+    end
+    subgraph Cat4["Şema Validasyonu"]
+        T15["Zod Validasyon\n(Swagger + sample response)"]
+    end
+    style Cat1 fill:#1a472a,color:#fff
+    style Cat2 fill:#4a3a1a,color:#fff
+    style Cat3 fill:#4a1a1a,color:#fff
+    style Cat4 fill:#1a1a4a,color:#fff
+</div>
+
+<h3>Her Kategori Detayı</h3>
+<table>
+  <thead><tr><th>#</th><th>Kategori</th><th>Kaynak</th><th>Açıklama</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><strong>Pozitif Test</strong></td><td>Postman request</td><td>Gerçek istek + faker data + assertion çevirisi</td></tr>
+    <tr><td>2</td><td><strong>Data-Driven Varyant</strong></td><td>POST/PUT endpointleri</td><td>Farklı kullanıcı tipleri ve sınır değerleri ile 2 varyant</td></tr>
+    <tr><td>3</td><td><strong>Akıllı Silme</strong></td><td>DELETE endpointleri</td><td>Önce entity oluştur, sonra sil (404-proof)</td></tr>
+    <tr><td>4</td><td><strong>Format Validasyon</strong></td><td>classifyField() sonuçları</td><td>Geçersiz format gönder, 400/422 bekle</td></tr>
+    <tr><td>5</td><td><strong>Checksum Testi</strong></td><td>generateInvalid*() fonksiyonları</td><td>Format doğru, checksum bozuk değer gönder</td></tr>
+    <tr><td>6</td><td><strong>Sınır Testi</strong></td><td>Amount/string alanları</td><td>Negatif tutar, sıfır, 99999999999.99, maxLength aşımı</td></tr>
+    <tr><td>7</td><td><strong>Cross-Field</strong></td><td>validateCrossFields()</td><td>Nesneler arası tutarsızlık (tarih, IBAN-currency, gönderici=alıcı)</td></tr>
+    <tr><td>8</td><td><strong>XSS Fuzz</strong></td><td>Tüm string alanlar</td><td><code>&lt;script&gt;alert(1)&lt;/script&gt;</code> benzeri 4 payload</td></tr>
+    <tr><td>9</td><td><strong>SQLi Fuzz</strong></td><td>Tüm string alanlar</td><td><code>' OR 1=1 --</code> benzeri 4 payload</td></tr>
+    <tr><td>10</td><td><strong>Path Traversal</strong></td><td>URL parametreleri + body ID'ler</td><td><code>../../etc/passwd</code> enjeksiyonu</td></tr>
+    <tr><td>11</td><td><strong>Oversized Payload</strong></td><td>En uzun string alan</td><td>3000 × 'A' karakteri</td></tr>
+    <tr><td>12</td><td><strong>Method Guard</strong></td><td>HTTP metodu</td><td>GET→POST,DELETE; POST→GET,DELETE vb.</td></tr>
+    <tr><td>13</td><td><strong>Invalid JWT</strong></td><td>Authorization header</td><td><code>invalid_token_123</code> token'ı</td></tr>
+    <tr><td>14</td><td><strong>Malformed JSON</strong></td><td>Request body</td><td>Kesilmiş (truncated) JSON body</td></tr>
+    <tr><td>15</td><td><strong>Zod Validasyon</strong></td><td>Sample response + Swagger</td><td>Runtime şema doğrulama kodu</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<!-- ═══════════════ 7. BANKACILIK HASSAS ALAN ═══════════════ -->
+<h2 id="sec7">7. Bankacılık Hassas Alan Kuralları</h2>
+<p>Pipeline, bankacılık sektörüne özel kapsamlı hassas alan yönetimi içerir.</p>
+
+<h3>Hassas Alan Tespiti (3 Katmanlı)</h3>
+<div class="mermaid">
+flowchart TD
+    A["JSON Alanı"] --> B{"Katman 1:\nKey Pattern Eşleşmesi\n(12 bankacılık regex)"}
+    B -->|"Eşleşti & değer dolu"| C["→ {{POSTMAN_VAR}}"]
+    B -->|Eşleşmedi| D{"Katman 2:\nValue Analizi\n(detectValueType)"}
+    D -->|"IBAN/TCKN/Kart tespiti\nmedium+ confidence\nvalid checksum"| E["→ {{POSTMAN_VAR}}"]
+    D -->|Tanımlanamadı| F{"Katman 3:\nNull/Boş Alan?"}
+    F -->|Evet| G["BANKING_INJECTION_RULES\n+ genel defaultlar"]
+    F -->|Hayır| H["Değeri koru"]
+</div>
+
+<h3>Ülke-Para Birimi Eşleme (Cross-Field)</h3>
+<table>
+  <thead><tr><th>Ülke Kodu</th><th>Para Birimi</th></tr></thead>
+  <tbody>
+    <tr><td>TR</td><td>TRY</td></tr>
+    <tr><td>US</td><td>USD</td></tr>
+    <tr><td>GB</td><td>GBP</td></tr>
+    <tr><td>DE, FR, IT, ES, NL, AT, BE, IE, FI</td><td>EUR</td></tr>
+    <tr><td>CH</td><td>CHF</td></tr>
+    <tr><td>JP</td><td>JPY</td></tr>
+    <tr><td>CN</td><td>CNY</td></tr>
+    <tr><td>RU</td><td>RUB</td></tr>
+    <tr><td>SA, AE</td><td>SAR / AED</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<!-- ═══════════════ 8. VALİDATÖR ALGORİTMALARI ═══════════════ -->
+<h2 id="sec8">8. Validatör Algoritmaları</h2>
+
+<h3>8.1. IBAN Doğrulama (ISO 13616 / MOD-97)</h3>
+<div class="mermaid">
+flowchart TD
+    A["IBAN Girişi\nTR330006100519786457841326"] --> B["1. Boşlukları kaldır\n& büyük harfe çevir"]
+    B --> C["2. Ülke kodu çıkar\n(ilk 2 harf): TR"]
+    C --> D{"3. Ülke uzunluk\ntablosunda var mı?\n(70+ ülke)"}
+    D -->|Hayır| E["Geçersiz"]
+    D -->|Evet| F{"4. Uzunluk\ndoğru mu?"}
+    F -->|Hayır| E
+    F -->|Evet| G["5. İlk 4 karakteri\nsona taşı"]
+    G --> H["6. Harfleri rakama\nçevir (A=10...Z=35)"]
+    H --> I["7. MOD 97 hesapla\n(büyük sayı aritmetiği)"]
+    I --> J{"Sonuç === 1?"}
+    J -->|Evet| K["Geçerli IBAN"]
+    J -->|Hayır| E
+</div>
+
+<h3>8.2. TCKN Doğrulama (TR Kimlik Numarası)</h3>
+<div class="mermaid">
+flowchart TD
+    A["TCKN Girişi\n12345678901"] --> B{"11 hane mi?"}
+    B -->|Hayır| C["Geçersiz"]
+    B -->|Evet| D{"İlk hane != 0?"}
+    D -->|Hayır| C
+    D -->|Evet| E["sumOdd = d1+d3+d5+d7+d9"]
+    E --> F["sumEven = d2+d4+d6+d8"]
+    F --> G["d10 = (sumOdd x 7 - sumEven) % 10"]
+    G --> H{"d10 doğru mu?"}
+    H -->|Hayır| C
+    H -->|Evet| I["d11 = (d1+d2+...+d10) % 10"]
+    I --> J{"d11 doğru mu?"}
+    J -->|Hayır| C
+    J -->|Evet| K["Geçerli TCKN"]
+</div>
+
+<h3>8.3. Luhn Algoritması (MOD-10)</h3>
+<pre><code>Giriş: 4532015112830366
+1. Sağdan sola her çift pozisyondaki rakamı 2 ile çarp
+2. Çarpım > 9 ise 9 çıkar
+3. Tüm rakamları topla
+4. Toplam % 10 === 0 → Geçerli</code></pre>
+
+<h3>8.4. VKN Doğrulama (MOD-11)</h3>
+<pre><code>Giriş: 1234567890 (10 hane)
+1. Her hane (d0-d8) için:
+   - tmp = (digit + (9-i)) % 10
+   - tmp = tmp × 2^(9-i) (üs alma)
+   - tmp = tmp % 9 (eğer tmp ≠ 0)
+2. Tüm tmp değerlerini topla
+3. checkDigit = toplam % 10
+4. checkDigit === d9 → Geçerli</code></pre>
+
+<hr>
+
+<!-- ═══════════════ 9. UÇTAN UCA AKış ═══════════════ -->
+<h2 id="sec9">9. Uçtan Uca Pipeline Akışı</h2>
+
+<h3>Tam Pipeline Diyagramı</h3>
+<div class="mermaid">
+flowchart TD
+    subgraph Phase1["FAZE 1: Yakalama (Runtime)"]
+        A["Playwright Testleri\nÇalışır"] --> B["Her test için\nPostmanCapture fixture\noluşturulur"]
+        B --> C["page.on('response')\nevent listener bağlanır"]
+        C --> D["fetch/xhr istekleri\nyakalanır"]
+        D --> E["Hassas header'lar\nmaskelenir"]
+        E --> F["Test biter →\nwaitForPending()"]
+        F --> G["removeListener()"]
+        G --> H["save() → postman-temp/\ntestId_uuid.json"]
+    end
+    subgraph Phase2["FAZE 2: Koleksiyon Üretimi (Post-Test)"]
+        H --> I["Global Teardown\nTetiklenir"]
+        I --> J["Tüm shard JSON\ndosyaları okunur"]
+        J --> K["CapturedEntry[]\nbirleştirilir"]
+        K --> L["Dedup:\nMETHOD+PATH+STATUS"]
+        L --> M["autoFixData():\n- Bankacılık alan maskeleme\n- Null alan enjeksiyonu\n- Value bazlı tespit"]
+        M --> N["validateCrossFields():\n- IBAN-currency\n- Tarih aralığı\n- Gönderici/alıcı"]
+        N --> O["x-generate-tests\nhint enjeksiyonu"]
+        O --> P["Folder yönlendirme\n+ label formatlama"]
+        P --> Q["postman_collection.json\nyazılır"]
+        Q --> R["postman-temp/\ntemizlenir"]
+    end
+    subgraph Phase3["FAZE 3: Test Üretimi (CLI)"]
+        Q --> S["E2E Generator CLI\nÇalıştırılır"]
+        S --> T["Collection parse\n+ variable çıkarma"]
+        T --> U["Swagger yükleme\n(opsiyonel)"]
+        U --> V["Proje iskeleti:\nconfig, tsconfig,\npackage.json, .env"]
+        V --> W["Her request için:\nFaker token enjeksiyonu"]
+        W --> X["Test blok üretimi:\n- Pozitif testler\n- Negatif testler\n- Güvenlik testleri\n- Zod validasyon"]
+        X --> Y[".spec.ts dosyaları\nyazılır"]
+        Y --> Z["helpers/\napi-test-helpers.ts\nyazılır"]
+        Z --> AA["Auth bootstrap\n(opsiyonel, interaktif)"]
+        AA --> AB["Rapor:\nKeşfedilen env vars\n+ CHANGE_ME uyarıları"]
+    end
+    style Phase1 fill:#0d1117,stroke:#28a745,color:#c9d1d9
+    style Phase2 fill:#0d1117,stroke:#ffc107,color:#c9d1d9
+    style Phase3 fill:#0d1117,stroke:#58a6ff,color:#c9d1d9
+</div>
+
+<h3>Mimari Özellikler</h3>
+<table>
+  <thead><tr><th>Özellik</th><th>Açıklama</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Shard-Based Capture</strong></td><td>Her test bağımsız shard dosyası üretir → paralel test desteği</td></tr>
+    <tr><td><strong>Deterministik ID</strong></td><td>Aynı gün + aynı isim = aynı collection ID → temiz git diff</td></tr>
+    <tr><td><strong>Hint Sistemi</strong></td><td>HTML yorumları ile test üretimi kontrol edilebilir</td></tr>
+    <tr><td><strong>Adaptive vs Strict</strong></td><td>Esnek veya katı status kod kontrolü</td></tr>
+    <tr><td><strong>Soft Validation</strong></td><td>API 200 dönüp <code>valid: false</code> döndüğünde tespit</td></tr>
+    <tr><td><strong>CI/CD Uyumu</strong></td><td>Tüm konfigürasyon env variable ile</td></tr>
+    <tr><td><strong>TypeScript Strict</strong></td><td><code>strict: true</code>, <code>noUncheckedIndexedAccess: true</code></td></tr>
+    <tr><td><strong>playwright-bdd</strong></td><td>BDD fixture entegrasyonu</td></tr>
+    <tr><td><strong>Zod Runtime</strong></td><td>Swagger + sample response'dan şema validasyonu</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<div class="callout important">
+  <strong>⚠️ Önemli</strong>
+  Bu pipeline, özellikle <strong>bankacılık ve fintech</strong> sektörüne yönelik optimize edilmiştir. IBAN, TCKN, VKN, kart numarası gibi hassas alanlar hem tespit hem de doğrulama açısından derinlemesine desteklenmektedir. Cross-field validasyon kuralları da bankacılık iş mantığına özgüdür.
+</div>
+
+<p style="text-align:center; color:#8b949e; margin-top:48px; font-size:13px;">Son güncelleme: 26 Mayıs 2026</p>
+
+</main>
+
+<!-- ════════════════════════ MERMAID.JS ════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      darkMode: true,
+      background: '#161b22',
+      primaryColor: '#1f6feb',
+      primaryTextColor: '#e6edf3',
+      primaryBorderColor: '#30363d',
+      lineColor: '#8b949e',
+      secondaryColor: '#21262d',
+      tertiaryColor: '#161b22',
+      fontFamily: 'Inter, sans-serif',
+      fontSize: '13px'
+    },
+    flowchart: { curve: 'basis', useMaxWidth: true },
+    sequence: { useMaxWidth: true },
+    securityLevel: 'loose'
+  });
+</script>
+
+</body>
+</html>

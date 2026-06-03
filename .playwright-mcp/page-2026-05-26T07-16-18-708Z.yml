@@ -1,0 +1,117 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: TTB
+      - generic [ref=e6]: Test Test Bankası
+    - generic [ref=e7]:
+      - generic [ref=e8]: Kerem Test
+      - button "Çıkış" [ref=e9] [cursor=pointer]:
+        - generic: 
+        - generic [ref=e10]: Çıkış
+  - generic [ref=e11]:
+    - navigation [ref=e12]:
+      - list [ref=e13]:
+        - listitem [ref=e14]:
+          - link " Ana Sayfa" [ref=e15] [cursor=pointer]:
+            - /url: /dashboard
+            - generic [ref=e16]: 
+            - text: Ana Sayfa
+        - listitem [ref=e17]:
+          - link " Hesaplarım" [ref=e18] [cursor=pointer]:
+            - /url: /accounts
+            - generic [ref=e19]: 
+            - text: Hesaplarım
+        - listitem [ref=e20]:
+          - link " Hesap Aç" [ref=e21] [cursor=pointer]:
+            - /url: /accounts/open
+            - generic [ref=e22]: 
+            - text: Hesap Aç
+        - listitem [ref=e23]:
+          - link " Hesap Kapat" [ref=e24] [cursor=pointer]:
+            - /url: /accounts/close
+            - generic [ref=e25]: 
+            - text: Hesap Kapat
+        - listitem [ref=e26]:
+          - link " Para Transferi" [ref=e27] [cursor=pointer]:
+            - /url: /transfer
+            - generic [ref=e28]: 
+            - text: Para Transferi
+        - listitem [ref=e29]:
+          - link " Kredi Başvurusu" [ref=e30] [cursor=pointer]:
+            - /url: /loans/apply
+            - generic [ref=e31]: 
+            - text: Kredi Başvurusu
+      - generic [ref=e32]: Bu uygulama yalnızca demo ve test otomasyonu amaçlıdır. Gerçek bankacılık işlemi yapmaz.
+    - main [ref=e33]:
+      - generic [ref=e34]:
+        - generic [ref=e35]:
+          - heading "Kredi Başvurusu" [level=2] [ref=e36]
+          - paragraph [ref=e37]: Kredi başvurunuzu aşağıdaki formu doldurarak yapabilirsiniz.
+        - generic [ref=e39]:
+          - generic [ref=e40]:
+            - generic [ref=e41]:
+              - generic [ref=e42]: Kredi Türü *
+              - generic [ref=e43] [cursor=pointer]:
+                - generic:
+                  - textbox
+                - generic:
+                  - combobox:
+                    - option "Seçiniz" [selected]
+                - generic [ref=e44]: Seçiniz
+                - button "Seçiniz" [ref=e45]:
+                  - img [ref=e46]
+            - generic [ref=e48]:
+              - generic [ref=e49]: Vade (Ay) *
+              - generic [ref=e50] [cursor=pointer]:
+                - generic:
+                  - textbox
+                - generic:
+                  - combobox:
+                    - option "Seçiniz" [selected]
+                - generic [ref=e51]: Seçiniz
+                - button "Seçiniz" [ref=e52]:
+                  - img [ref=e53]
+            - generic [ref=e55]:
+              - generic [ref=e56]: Talep Edilen Tutar (TL) *
+              - spinbutton [ref=e58]
+            - generic [ref=e59]:
+              - generic [ref=e60]: Aylık Gelir (TL) *
+              - spinbutton [ref=e62]
+            - generic [ref=e63]:
+              - generic [ref=e64]: Çalışma Durumu *
+              - generic [ref=e65] [cursor=pointer]:
+                - generic:
+                  - textbox
+                - generic:
+                  - combobox:
+                    - option "Seçiniz" [selected]
+                - generic [ref=e66]: Seçiniz
+                - button "Seçiniz" [ref=e67]:
+                  - img [ref=e68]
+            - generic [ref=e70]:
+              - generic [ref=e71]: Meslek *
+              - textbox "Meslek *" [ref=e72]
+            - generic [ref=e73]:
+              - generic [ref=e74]: Mevcut Aylık Borç Ödemesi (TL) *
+              - spinbutton [ref=e76]
+            - generic [ref=e77]:
+              - generic [ref=e78]: Kredi Kullanım Amacı *
+              - textbox "Kredi Kullanım Amacı *" [ref=e79]
+            - generic [ref=e80]:
+              - generic [ref=e81]: İletişim Telefonu *
+              - textbox "İletişim Telefonu *" [ref=e82]:
+                - /placeholder: +90 5XX XXX XX XX
+            - generic [ref=e83]:
+              - generic [ref=e84]: E-posta *
+              - textbox "E-posta *" [ref=e85]
+          - generic [ref=e86]:
+            - generic [ref=e87]:
+              - checkbox "Kredi sorgulama yapılmasını kabul ediyorum. *" [ref=e89] [cursor=pointer]
+              - generic [ref=e92]: Kredi sorgulama yapılmasını kabul ediyorum. *
+            - generic [ref=e93]:
+              - checkbox "Kullanım koşullarını okudum ve kabul ediyorum. *" [ref=e95] [cursor=pointer]
+              - generic [ref=e98]: Kullanım koşullarını okudum ve kabul ediyorum. *
+          - button "Başvuru Yap" [ref=e100] [cursor=pointer]:
+            - generic: 
+            - generic [ref=e101]: Başvuru Yap
+      - generic [ref=e102]: © 2024 Test Test Bankası — Demo Uygulama

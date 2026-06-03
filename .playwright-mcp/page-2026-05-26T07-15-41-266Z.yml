@@ -1,0 +1,99 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: TTB
+      - generic [ref=e6]: Test Test Bankası
+    - generic [ref=e7]:
+      - generic [ref=e8]: Kerem Test
+      - button "Çıkış" [ref=e9] [cursor=pointer]:
+        - generic: 
+        - generic [ref=e10]: Çıkış
+  - generic [ref=e11]:
+    - navigation [ref=e12]:
+      - list [ref=e13]:
+        - listitem [ref=e14]:
+          - link " Ana Sayfa" [ref=e15] [cursor=pointer]:
+            - /url: /dashboard
+            - generic [ref=e16]: 
+            - text: Ana Sayfa
+        - listitem [ref=e17]:
+          - link " Hesaplarım" [ref=e18] [cursor=pointer]:
+            - /url: /accounts
+            - generic [ref=e19]: 
+            - text: Hesaplarım
+        - listitem [ref=e20]:
+          - link " Hesap Aç" [ref=e21] [cursor=pointer]:
+            - /url: /accounts/open
+            - generic [ref=e22]: 
+            - text: Hesap Aç
+        - listitem [ref=e23]:
+          - link " Hesap Kapat" [ref=e24] [cursor=pointer]:
+            - /url: /accounts/close
+            - generic [ref=e25]: 
+            - text: Hesap Kapat
+        - listitem [ref=e26]:
+          - link " Para Transferi" [ref=e27] [cursor=pointer]:
+            - /url: /transfer
+            - generic [ref=e28]: 
+            - text: Para Transferi
+        - listitem [ref=e29]:
+          - link " Kredi Başvurusu" [ref=e30] [cursor=pointer]:
+            - /url: /loans/apply
+            - generic [ref=e31]: 
+            - text: Kredi Başvurusu
+      - generic [ref=e32]: Bu uygulama yalnızca demo ve test otomasyonu amaçlıdır. Gerçek bankacılık işlemi yapmaz.
+    - main [ref=e33]:
+      - generic [ref=e34]:
+        - generic [ref=e35]:
+          - heading "Para Transferi" [level=2] [ref=e36]
+          - paragraph [ref=e37]: Havale veya EFT ile para transferi yapabilirsiniz.
+        - generic [ref=e39]:
+          - tablist [ref=e42]:
+            - tab " Havale" [selected] [ref=e43] [cursor=pointer]:
+              - generic [ref=e44]: 
+              - generic [ref=e45]: Havale
+            - tab " EFT" [ref=e46] [cursor=pointer]:
+              - generic [ref=e47]: 
+              - generic [ref=e48]: EFT
+          - tabpanel " Havale" [ref=e50]:
+            - generic [ref=e51]:
+              - generic [ref=e52]: Kaynak Hesap *
+              - generic [ref=e53] [cursor=pointer]:
+                - generic:
+                  - textbox
+                - generic:
+                  - combobox:
+                    - option "Kaynak hesap seçiniz" [selected]
+                - generic [ref=e54]: Kaynak hesap seçiniz
+                - button "Kaynak hesap seçiniz" [ref=e55]:
+                  - img [ref=e56]
+            - generic [ref=e58]:
+              - generic [ref=e59]: Alıcı IBAN *
+              - textbox "Alıcı IBAN *" [ref=e60]:
+                - /placeholder: TR...
+            - generic [ref=e61]:
+              - generic [ref=e62]: Alıcı Adı Soyadı *
+              - textbox "Alıcı Adı Soyadı *" [ref=e63]
+            - generic [ref=e64]:
+              - generic [ref=e65]: Tutar *
+              - spinbutton [ref=e67]
+            - generic [ref=e68]:
+              - generic [ref=e69]: Açıklama
+              - textbox "Açıklama" [ref=e70]:
+                - /placeholder: İsteğe bağlı
+            - generic [ref=e71]:
+              - generic [ref=e72]: Transfer Tarihi *
+              - generic [ref=e73]:
+                - generic [ref=e74]:
+                  - radio "Hemen" [checked] [ref=e76] [cursor=pointer]
+                  - generic [ref=e79]: Hemen
+                - generic [ref=e80]:
+                  - radio "İleri Tarih" [ref=e82] [cursor=pointer]
+                  - generic [ref=e84]: İleri Tarih
+            - generic [ref=e85]:
+              - checkbox "Transfer bilgilerini doğruladığımı onaylıyorum. *" [ref=e87] [cursor=pointer]
+              - generic [ref=e90]: Transfer bilgilerini doğruladığımı onaylıyorum. *
+            - button "Önizle ve Gönder" [ref=e92] [cursor=pointer]:
+              - generic: 
+              - generic [ref=e93]: Önizle ve Gönder
+      - generic [ref=e94]: © 2024 Test Test Bankası — Demo Uygulama
