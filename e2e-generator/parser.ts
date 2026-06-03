@@ -1,5 +1,5 @@
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 import { KNOWN_DUMMY_UUIDS } from './config'
 import {
@@ -576,12 +576,19 @@ export function decodeEnvValue(rawValue: unknown): string {
 	const value = String(rawValue ?? '').trim()
 	if (!value) return ''
 
-	if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+	// Double-quoted strings: use JSON.parse for proper escape sequence handling
+	if (value.startsWith('"') && value.endsWith('"')) {
 		try {
 			return JSON.parse(value)
 		} catch {
 			return value.slice(1, -1)
 		}
+	}
+
+	// Single-quoted strings: JSON.parse would always throw, so handle manually.
+	// Unescape \' and \\ sequences that are valid in .env single-quoted values.
+	if (value.startsWith("'") && value.endsWith("'")) {
+		return value.slice(1, -1).replace(/\\'/g, "'").replace(/\\\\/g, '\\')
 	}
 
 	return value

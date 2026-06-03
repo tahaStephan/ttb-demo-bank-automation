@@ -207,8 +207,8 @@ function buildNegativeRequestBlock({ prefixLabels, requestName, titleSuffix, met
     if (isMalformedCrashTest) {
         lines.push('  if (response.status() === 200 || response.status() === 201) {');
         lines.push('    console.error("\\n==================================================");');
-        lines.push('    console.error("[KRİTİK ZAFİYET] API malformed JSON payload kabul edildi. Donen status: " + response.status());');
-        lines.push('    console.error("Endpoint muhtemelen request body\'yi parse etmiyor veya parser hatalarını yutuyor.");');
+        lines.push('    console.error("[KRITIK ZAFIYET] API malformed JSON payload kabul edildi. Donen status: " + response.status());');
+        lines.push('    console.error("Endpoint muhtemelen request body\'yi parse etmiyor veya parser hatalarini yutuyor.");');
         lines.push('    console.error("==================================================\\n");');
         lines.push('  }');
         lines.push('');

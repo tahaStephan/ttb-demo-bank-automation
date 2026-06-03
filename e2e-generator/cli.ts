@@ -733,7 +733,21 @@ export function syncCollectionVariablesToEnv(
 	for (const variable of collectionVariables) {
 		if (existingKeys.has(variable.envName)) continue
 		if (isStaticFixtureValue(variable.rawKey, variable.value)) continue
-		linesToAppend.push(`${variable.envName}=${formatEnvValue(variable.value ?? '')}`)
+		
+		let val = variable.value ?? ''
+		const nameUpper = variable.envName.toUpperCase()
+		if (
+			nameUpper.includes('TOKEN') ||
+			nameUpper.includes('PASSWORD') ||
+			nameUpper.includes('SECRET') ||
+			nameUpper.includes('TCKN') ||
+			nameUpper.includes('USERNAME') ||
+			nameUpper.includes('SWIFT')
+		) {
+			val = 'CHANGE_ME'
+		}
+		
+		linesToAppend.push(`${variable.envName}=${formatEnvValue(val)}`)
 	}
 
 	if (!envExists) {
@@ -782,7 +796,7 @@ export function processFolder(
 ): void {
 	const MAX_FOLDER_DEPTH = Math.max(1, parseInt(process.env.MAX_FOLDER_DEPTH ?? '', 10) || 20)
 
-	if (depth > MAX_FOLDER_DEPTH) {
+	if (depth >= MAX_FOLDER_DEPTH) {
 		const pathStr = parentFileSegments.join('/')
 		console.warn(`[UYARI] Maksimum klasor derinligine (${MAX_FOLDER_DEPTH}) "${pathStr}" noktasinda ulasildi - alt klasorler atlandi.`)
 		return

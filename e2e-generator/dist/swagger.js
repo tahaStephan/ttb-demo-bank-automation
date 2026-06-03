@@ -366,6 +366,21 @@ function generateZodSchemaString(data, depth = 0, swaggerSchema = null) {
             stringSchema += '.uuid()';
         if (format === 'date-time')
             stringSchema += '.datetime()';
+        if (format === 'date')
+            stringSchema += '.date()';
+        // [VALIDATOR] Banking-domain format validations
+        if (format === 'iban')
+            stringSchema += '.regex(/^[A-Z]{2}\\d{2}[A-Z0-9]{4,}$/i, "Invalid IBAN format")';
+        if (format === 'tckn')
+            stringSchema += '.length(11).regex(/^[1-9]\\d{10}$/, "Invalid TCKN format")';
+        if (format === 'credit-card' || format === 'luhn' || format === 'card-number')
+            stringSchema += '.regex(/^\\d{13,19}$/, "Invalid card number format")';
+        if (format === 'vkn' || format === 'tax-id')
+            stringSchema += '.length(10).regex(/^\\d{10}$/, "Invalid VKN format")';
+        if (format === 'phone' || format === 'telephone' || format === 'mobile')
+            stringSchema += '.regex(/^\\+?[1-9]\\d{6,14}$/, "Invalid phone format")';
+        if (format === 'swift' || format === 'swift-bic' || format === 'bic')
+            stringSchema += '.regex(/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/i, "Invalid SWIFT/BIC format")';
         if (Number.isInteger(schemaNode?.minLength)) {
             stringSchema += `.min(${schemaNode.minLength})`;
         }

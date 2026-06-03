@@ -249,8 +249,8 @@ function syncPlaywrightConfig(projectRoot, testDirValue) {
             '  },',
             '  projects: [',
             '    {',
-            "      name: 'chromium',",
-            "      use: { ...devices['Desktop Chrome'] },",
+            `      name: '${process.env.PW_PROJECT_NAME || 'chromium'}',`,
+            `      use: { ...devices['${process.env.PW_DEVICE_NAME || 'Desktop Chrome'}'] },`,
             '    },',
             '  ],',
             '});',
@@ -631,7 +631,17 @@ function syncCollectionVariablesToEnv(collectionVariables, projectRoot) {
             continue;
         if ((0, parser_1.isStaticFixtureValue)(variable.rawKey, variable.value))
             continue;
-        linesToAppend.push(`${variable.envName}=${formatEnvValue(variable.value ?? '')}`);
+        let val = variable.value ?? '';
+        const nameUpper = variable.envName.toUpperCase();
+        if (nameUpper.includes('TOKEN') ||
+            nameUpper.includes('PASSWORD') ||
+            nameUpper.includes('SECRET') ||
+            nameUpper.includes('TCKN') ||
+            nameUpper.includes('USERNAME') ||
+            nameUpper.includes('SWIFT')) {
+            val = 'CHANGE_ME';
+        }
+        linesToAppend.push(`${variable.envName}=${formatEnvValue(val)}`);
     }
     if (!envExists) {
         const initialText = linesToAppend.length > 0
@@ -665,8 +675,8 @@ function writeSpecFile(filePath, content, writtenFiles) {
     writtenFiles.push(filePath);
 }
 function processFolder(folderNode, parentFileSegments, parentLabels, outputRoot, helperFilePath, writtenFiles, depth = 0) {
-    const MAX_FOLDER_DEPTH = parseInt(process.env.MAX_FOLDER_DEPTH ?? '', 10) || 20;
-    if (depth > MAX_FOLDER_DEPTH) {
+    const MAX_FOLDER_DEPTH = Math.max(1, parseInt(process.env.MAX_FOLDER_DEPTH ?? '', 10) || 20);
+    if (depth >= MAX_FOLDER_DEPTH) {
         const pathStr = parentFileSegments.join('/');
         console.warn(`[UYARI] Maksimum klasor derinligine (${MAX_FOLDER_DEPTH}) "${pathStr}" noktasinda ulasildi - alt klasorler atlandi.`);
         return;

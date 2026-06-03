@@ -363,7 +363,10 @@ function buildItemName(entry: CapturedEntry): string {
 // /api/v2/transfers         → "transfers"
 // External hostnames resolved via appConfig.CAPTURE.EXTERNAL_SERVICES.
 function resolveFolderName(entry: CapturedEntry): string {
-  const normalizedUrl = entry.request.normalizedUrl;
+  const req = entry.request;
+  if (!req) return 'root';
+  const normalizedUrl = req.normalizedUrl || '';
+  if (!normalizedUrl) return 'root';
 
   if (!normalizedUrl.startsWith('{{BASE_URL}}')) {
     try {
@@ -376,28 +379,32 @@ function resolveFolderName(entry: CapturedEntry): string {
       if (knownService) return knownService;
 
       const parts = hostname.split('.');
-      return parts.length >= 2 ? parts[parts.length - 2] : hostname;
+      if (parts.length >= 2) {
+        const part = parts[parts.length - 2];
+        if (part !== undefined) return part;
+      }
+      return hostname;
     } catch {
       return 'external';
     }
   }
 
-  const segments = normalizedUrl
-    .replace('{{BASE_URL}}', '')
-    .split('?')[0]
-    .split('/')
-    .filter(Boolean);
+  const pathOnly = normalizedUrl.replace('{{BASE_URL}}', '').split('?')[0] ?? '';
+  const segments = pathOnly.split('/').filter(Boolean);
 
   if (segments.length === 0) return 'root';
 
   // Skip "api" prefix.
   let idx = 0;
-  if (segments[idx]?.toLowerCase() === 'api') idx += 1;
+  const firstSegment = segments[idx];
+  if (firstSegment !== undefined && firstSegment.toLowerCase() === 'api') idx += 1;
 
   // [BANK-04] Skip version segments like v1, v2, v10.
-  if (segments[idx] && /^v\d+$/i.test(segments[idx])) idx += 1;
+  const currentSegment = segments[idx];
+  if (currentSegment !== undefined && /^v\d+$/i.test(currentSegment)) idx += 1;
 
-  return segments[idx]?.toLowerCase() ?? 'root';
+  const targetSegment = segments[idx];
+  return targetSegment !== undefined ? targetSegment.toLowerCase() : 'root';
 }
 
 // [HC-03] Cleaner folder label: strip version suffixes, normalize whitespace.
@@ -473,6 +480,7 @@ interface HintFlags {
   hasIban: boolean;
   hasTckn: boolean;
   hasAmount: boolean;
+  statusError?: boolean;
 }
 
 // [HC-FIX] Single source of truth for invalid test values — derive from env/config
@@ -481,12 +489,16 @@ const INVALID_IBAN_COUNTRY = process.env.IBAN_COUNTRY_CODE ?? 'TR';
 const INVALID_IBAN_VALUE = `${INVALID_IBAN_COUNTRY}${'0'.repeat(24 - INVALID_IBAN_COUNTRY.length)}`;
 const INVALID_TCKN_VALUE = process.env.INVALID_TCKN_VALUE ?? '99999999999';
 
-function buildGenerateTestsHint(flags: HintFlags): string | null {
+function buildGenerateTestsHint(flags: HintFlags, status?: number): string | null {
   const hints: Record<string, unknown> = {};
 
   if (flags.hasSoftValidation) {
     hints['x-soft-validation'] = true;
+    // Keeping this generic for backwards compatibility
     hints['x-soft-validation-field'] = 'valid';
+  }
+  if (status && status >= 400) {
+    hints['x-status-error'] = true;
   }
   if (flags.hasIban) {
     hints['x-invalid-iban-value'] = INVALID_IBAN_VALUE;
@@ -619,7 +631,13 @@ function autoFixData(
     }
 
     // ── 4. Detect soft-validation pattern (response has {valid: false}) ───
-    if (lowerKey === 'valid' && value === false) {
+    if (
+      (lowerKey === 'valid' && value === false) ||
+      (lowerKey === 'success' && value === false) ||
+      (lowerKey === 'iserror' && value === true) ||
+      (lowerKey === 'status' && typeof value === 'string' && value.toLowerCase() === 'error') ||
+      (lowerKey === 'errorcode' && value !== null && value !== 0 && value !== '')
+    ) {
       flags.hasSoftValidation = true;
     }
   }
@@ -725,7 +743,7 @@ export default async function globalTeardown(): Promise<void> {
     const postmanResponse = buildPostmanResponse(entry, postmanRequest, name);
 
     // [BANK-06] Inject x-generate-tests hint into request description.
-    const hint = buildGenerateTestsHint(hintFlags);
+    const hint = buildGenerateTestsHint(hintFlags, entry.response.status);
     if (hint) {
       postmanRequest.description = hint;
     }

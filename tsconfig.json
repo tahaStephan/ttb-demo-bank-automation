@@ -3,16 +3,19 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "types":["node"],
+    "types": ["node"],
     "strict": true,
-    "esModuleInterop": true,
+    "noUncheckedIndexedAccess": true,
+    "outDir": "e2e-generator/dist",
+    "rootDir": ".",
     "skipLibCheck": true,
-    "outDir": "./dist",
-    "paths": {
-      "@helpers/*": ["./e2e/*/api-test-helpers.ts"],
-      "@capture/*": ["./playwright-capture/*"]
-    }
+    "esModuleInterop": true
   },
-  "include": [".","e2e/**/*.ts", "playwright.config.ts"],
+  "include": [
+    "e2e-generator/**/*.ts",
+    "playwright-capture/**/*.ts",
+    "playwright.config.ts",
+    "tests/**/*.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

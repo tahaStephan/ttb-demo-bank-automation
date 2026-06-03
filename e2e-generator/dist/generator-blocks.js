@@ -11,12 +11,13 @@ exports.collectRequestNodes = collectRequestNodes;
 exports.tryParseRawJson = tryParseRawJson;
 exports.injectDynamicStatusAsserts = injectDynamicStatusAsserts;
 const config_1 = require("./config");
+const validators_1 = require("./validators");
 const parser_1 = require("./parser");
 const faker_1 = require("./faker");
 const swagger_1 = require("./swagger");
 const generator_utils_1 = require("./generator-utils");
 const config_2 = require("./config");
-const ENTITY_CONTEXT_STOP_WORDS = [
+const ENTITY_CONTEXT_STOP_WORDS_DEFAULT = [
     "api",
     "v1",
     "v2",
@@ -49,6 +50,14 @@ const ENTITY_CONTEXT_STOP_WORDS = [
     "error",
     "fail",
 ];
+// [HARDCODED-FIX] Runtime extensible via ENTITY_CONTEXT_STOP_WORDS env (comma-separated)
+const ENTITY_CONTEXT_STOP_WORDS = (() => {
+    const envExtra = process.env.ENTITY_CONTEXT_STOP_WORDS;
+    if (!envExtra)
+        return [...ENTITY_CONTEXT_STOP_WORDS_DEFAULT];
+    const extras = envExtra.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+    return [...new Set([...ENTITY_CONTEXT_STOP_WORDS_DEFAULT, ...extras])];
+})();
 const ENTITY_ID_FALLBACK_ENV_CANDIDATES = [
     "TEST_RESOURCE_ID",
     "RESOURCE_ID",
@@ -76,17 +85,13 @@ function normalizeApiPathLocal(pathValue) {
 function inferEntityContextKey(url, requestName) {
     const haystack = `${url} ${requestName}`.toLowerCase();
     const tokens = haystack.split(/[^a-z0-9]+/).filter(Boolean);
-    let best = null;
-    for (const token of tokens) {
-        if (token.length <= 2)
-            continue;
-        if (ENTITY_CONTEXT_STOP_WORDS.includes(token)) {
-            continue;
-        }
-        if (!best || token.length > best.length) {
-            best = token;
-        }
-    }
+    // [UYARI-FIX] Prefer the last meaningful path segment (entity noun) over longest token.
+    // For /api/hotel-reservations → prefer "reservations" (last) over "hotel".
+    const meaningfulTokens = tokens.filter((t) => t.length > 2 && !ENTITY_CONTEXT_STOP_WORDS.includes(t));
+    // Pick the LAST meaningful token (closest to the resource noun in REST paths)
+    const best = meaningfulTokens.length > 0
+        ? meaningfulTokens[meaningfulTokens.length - 1]
+        : null;
     if (!best)
         return null;
     if (best.endsWith('s') && best.length > 3)
@@ -281,18 +286,20 @@ function buildAutoNegativeTestBlocks({ item, prefixLabels, requestName, method, 
     const hintFuzzStatuses = (0, config_1.parseHintStatuses)(hints['x-fuzz-expected-statuses']);
     const hintMethodGuardStatuses = (0, config_1.parseHintStatuses)(hints['x-method-guard-expected-statuses']);
     const hintInvalidJwtStatuses = (0, config_1.parseHintStatuses)(hints['x-invalid-jwt-expected-statuses']);
+    // [BUG-FIX] pathTraversal ve oversized artık bağımsız hint'lerden okunuyor.
+    // Yoksa kendi default'larını kullanıyor — hintFuzzStatuses'tan otomatik türetilmiyor.
+    const hintPathTraversalStatuses = (0, config_1.parseHintStatuses)(hints['x-path-traversal-expected-statuses']);
+    const hintOversizedStatuses = (0, config_1.parseHintStatuses)(hints['x-oversized-expected-statuses']);
     const statusMode = isAdaptiveStatusMode ? 'adaptive' : 'strict';
     const defaultNegativeStatuses = isAdaptiveStatusMode
         ? config_1.STATUS_CODES.defaultNegative.adaptive
         : (isSoftValidation ? config_1.STATUS_CODES.defaultNegative.softValidation : config_1.STATUS_CODES.defaultNegative.strict);
     const fuzzStatuses = hintFuzzStatuses
         ?? config_1.STATUS_CODES.fuzz[statusMode];
-    const pathTraversalStatuses = hintFuzzStatuses
-        ? Array.from(new Set([...hintFuzzStatuses, 404]))
-        : config_1.STATUS_CODES.pathTraversal[statusMode];
-    const oversizedStatuses = hintFuzzStatuses
-        ? Array.from(new Set([...hintFuzzStatuses, 404, 413]))
-        : config_1.STATUS_CODES.oversized[statusMode];
+    const pathTraversalStatuses = hintPathTraversalStatuses
+        ?? config_1.STATUS_CODES.pathTraversal[statusMode];
+    const oversizedStatuses = hintOversizedStatuses
+        ?? config_1.STATUS_CODES.oversized[statusMode];
     const methodGuardStatuses = hintMethodGuardStatuses
         ?? config_1.STATUS_CODES.methodGuard[statusMode];
     const invalidJwtStatuses = hintInvalidJwtStatuses
@@ -350,6 +357,89 @@ function buildAutoNegativeTestBlocks({ item, prefixLabels, requestName, method, 
                 expectedStatuses: defaultNegativeStatuses,
                 softValidationAssert: isSoftValidation ? { field: softField, expectedValue: false } : null,
             });
+        }
+        // ── [VALIDATOR] Checksum-invalid test scenarios ─────────────────────
+        // These are more sophisticated than simple format tests:
+        // the values LOOK structurally correct but have broken checksums.
+        // APIs that only check format will pass; proper validators will reject.
+        if (ibanPaths.length > 0) {
+            scenarios.push({
+                pathSegments: ibanPaths[0],
+                invalidValue: '${FieldValidators.generateInvalidIban()}',
+                titleSuffix: 'Checksum - IBAN with invalid MOD-97 checksum',
+                expectedStatuses: config_1.STATUS_CODES.checksumInvalid?.[isAdaptiveStatusMode ? 'adaptive' : 'strict'] ?? defaultNegativeStatuses,
+                softValidationAssert: isSoftValidation ? { field: softField, expectedValue: false } : null,
+            });
+        }
+        if (tcknPaths.length > 0) {
+            scenarios.push({
+                pathSegments: tcknPaths[0],
+                invalidValue: '${FieldValidators.generateInvalidTckn()}',
+                titleSuffix: 'Checksum - TCKN with invalid checksum digits',
+                expectedStatuses: config_1.STATUS_CODES.checksumInvalid?.[isAdaptiveStatusMode ? 'adaptive' : 'strict'] ?? defaultNegativeStatuses,
+                softValidationAssert: isSoftValidation ? { field: softField, expectedValue: false } : null,
+            });
+        }
+        const cardPaths = (0, generator_utils_1.collectMatchingKeyPaths)(parsedBody, config_2.FAKER_CREDIT_CARD_PATTERN);
+        if (cardPaths.length > 0) {
+            scenarios.push({
+                pathSegments: cardPaths[0],
+                invalidValue: '${FieldValidators.generateInvalidLuhn()}',
+                titleSuffix: 'Checksum - Card number with invalid Luhn checksum',
+                expectedStatuses: config_1.STATUS_CODES.checksumInvalid?.[isAdaptiveStatusMode ? 'adaptive' : 'strict'] ?? defaultNegativeStatuses,
+                softValidationAssert: isSoftValidation ? { field: softField, expectedValue: false } : null,
+            });
+        }
+        const vknPaths = (0, generator_utils_1.collectMatchingKeyPaths)(parsedBody, config_2.TAX_KEY_PATTERN);
+        if (vknPaths.length > 0) {
+            scenarios.push({
+                pathSegments: vknPaths[0],
+                invalidValue: '${FieldValidators.generateInvalidVkn()}',
+                titleSuffix: 'Checksum - VKN with invalid MOD-11 checksum',
+                expectedStatuses: config_1.STATUS_CODES.checksumInvalid?.[isAdaptiveStatusMode ? 'adaptive' : 'strict'] ?? defaultNegativeStatuses,
+                softValidationAssert: isSoftValidation ? { field: softField, expectedValue: false } : null,
+            });
+        }
+        // ── [VALIDATOR] Amount boundary tests ────────────────────────────────
+        const amountPaths = (0, generator_utils_1.collectMatchingKeyPaths)(parsedBody, config_2.FAKER_AMOUNT_PATTERN);
+        if (amountPaths.length > 0) {
+            scenarios.push({
+                pathSegments: amountPaths[0],
+                invalidValue: -1,
+                titleSuffix: 'Boundary - Negative amount',
+                expectedStatuses: config_1.STATUS_CODES.amountBoundary?.[isAdaptiveStatusMode ? 'adaptive' : 'strict'] ?? defaultNegativeStatuses,
+                softValidationAssert: isSoftValidation ? { field: softField, expectedValue: false } : null,
+            });
+            scenarios.push({
+                pathSegments: amountPaths[0],
+                invalidValue: 0,
+                titleSuffix: 'Boundary - Zero amount',
+                expectedStatuses: config_1.STATUS_CODES.amountBoundary?.[isAdaptiveStatusMode ? 'adaptive' : 'strict'] ?? defaultNegativeStatuses,
+                softValidationAssert: isSoftValidation ? { field: softField, expectedValue: false } : null,
+            });
+            scenarios.push({
+                pathSegments: amountPaths[0],
+                invalidValue: 99999999999.99,
+                titleSuffix: 'Boundary - Extreme amount overflow',
+                expectedStatuses: config_1.STATUS_CODES.amountBoundary?.[isAdaptiveStatusMode ? 'adaptive' : 'strict'] ?? defaultNegativeStatuses,
+                softValidationAssert: isSoftValidation ? { field: softField, expectedValue: false } : null,
+            });
+        }
+        // ── [VALIDATOR] Cross-field consistency tests ─────────────────────────
+        if (parsedBody && typeof parsedBody === 'object' && !Array.isArray(parsedBody)) {
+            const violations = (0, validators_1.validateCrossFields)(parsedBody);
+            for (const violation of violations) {
+                const field1Path = (0, generator_utils_1.collectMatchingKeyPaths)(parsedBody, new RegExp(`^${violation.field1.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
+                if (field1Path.length > 0 && violation.severity === 'error') {
+                    scenarios.push({
+                        pathSegments: field1Path[0],
+                        invalidValue: '',
+                        titleSuffix: `CrossField - ${violation.rule} (${violation.message.slice(0, 80)})`,
+                        expectedStatuses: config_1.STATUS_CODES.crossField?.[isAdaptiveStatusMode ? 'adaptive' : 'strict'] ?? defaultNegativeStatuses,
+                        softValidationAssert: isSoftValidation ? { field: softField, expectedValue: false } : null,
+                    });
+                }
+            }
         }
         if (swaggerRequestSchema) {
             const canMutatePath = (pathSegments) => {
@@ -697,7 +787,10 @@ function buildTestBlock(item, prefixLabels) {
         const idLookup = idCandidates.map((key) => `process.env.${key}`).join(' || ');
         lines.push(`  const entityId = ${idLookup};`);
         lines.push('  if (!entityId) {');
-        lines.push('    await DataHelpers.refreshEntityFixtureIfNeeded(request, { entityIdEnvKeys });');
+        // [BUG-FIX] entityIdEnvKeys buildSpecFileContent scope'unda tanımlı —
+        // buildTestBlock tek başına çağrıldığında ReferenceError oluyordu.
+        // Artık inline JSON.stringify ile doğrudan env aday listesini gömüyoruz.
+        lines.push(`    await DataHelpers.refreshEntityFixtureIfNeeded(request, { entityIdEnvKeys: ${JSON.stringify([...idCandidates])} });`);
         lines.push('  }');
     }
     for (const assignment of preRequestAssignments) {
@@ -833,6 +926,16 @@ function buildSmartDeleteTestBlock(item, prefixLabels) {
     const url = (0, parser_1.injectCollectionPlaceholders)((0, parser_1.getUrlString)(request.url));
     const headers = (0, parser_1.getHeaders)(request.header);
     const authorizationHeader = (0, generator_utils_1.findAuthorizationHeader)(headers);
+    // Detect the ID field name used in the original DELETE body so the smart-chain
+    // sends the correct field, not always a hard-coded 'id'.
+    const rawDeleteBody = (0, parser_1.getRawBody)(request.body);
+    const originalParsedDeleteBody = rawDeleteBody ? tryParseRawJson(rawDeleteBody) : null;
+    let idFieldName = 'id';
+    if (originalParsedDeleteBody) {
+        const detectedKey = Object.keys(originalParsedDeleteBody).find((k) => isIdLikeKey(k));
+        if (detectedKey)
+            idFieldName = detectedKey;
+    }
     const cleanPath = (u) => {
         try {
             if (u.startsWith('http')) {
@@ -856,7 +959,7 @@ function buildSmartDeleteTestBlock(item, prefixLabels) {
     lines.push('  // 1. Adım: Taze rezervasyon oluştur');
     lines.push(`  const createResponse = await request.fetch(\`\${baseUrl}${config_1.TEST_DATA_CONFIG.createReservationEndpoint}\`, {`);
     lines.push('    method: "POST",');
-    lines.push('    headers: { "Content-Type": "application/json", "Accept": "*/*" },');
+    lines.push('    headers: { "Content-Type": "application/json", "Accept": "*/*", "Authorization": `Bearer ${adminToken}` },');
     lines.push('    data: JSON.stringify({');
     lines.push('      fullName: faker.person.fullName(),');
     lines.push('      email: faker.internet.email(),');
@@ -867,21 +970,38 @@ function buildSmartDeleteTestBlock(item, prefixLabels) {
     lines.push('    }),');
     lines.push('  });');
     lines.push('  const createBody: any = await ResponseValidator.safeJson(createResponse);');
-    lines.push('  if (!createResponse.ok() || !createBody?.reservationId) {');
-    lines.push('    console.warn("[SMART-DELETE] Rezervasyon oluşturulamadı, test atlanıyor.");');
+    lines.push('  // [BUG-FIX] ID alanı API\'ye göre değişebilir — birden fazla aday dene');
+    lines.push('  const ID_FIELD_CANDIDATES = ["id", "reservationId", "bookingId", "reservation_id", "booking_id", "_id", "uuid", "resourceId", "entityId"];');
+    lines.push('  const freshId: string | null = (() => {');
+    lines.push('    if (!createBody || typeof createBody !== "object") return null;');
+    lines.push('    for (const field of ID_FIELD_CANDIDATES) {');
+    lines.push('      const val = createBody[field] ?? createBody?.data?.[field];');
+    lines.push('      if (val !== undefined && val !== null && String(val).trim() !== "") return String(val);');
+    lines.push('    }');
+    lines.push('    // Son çare: ilk UUID-benzeri string değeri bul');
+    lines.push('    for (const val of Object.values(createBody)) {');
+    lines.push('      if (typeof val === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val)) return val;');
+    lines.push('    }');
+    lines.push('    return null;');
+    lines.push('  })();');
+    lines.push('  if (!createResponse.ok() || !freshId) {');
+    lines.push('    console.warn("[SMART-DELETE] Rezervasyon oluşturulamadı veya ID alanı bulunamadı, test atlanıyor.", { status: createResponse.status(), body: createBody });');
     lines.push('    return;');
     lines.push('  }');
-    lines.push('  const freshId: string = createBody.reservationId;');
     lines.push('  // 2. Adım: Oluşturulan ID\'yi sil');
     lines.push('  const requestHeaders: Record<string, string> = {');
     for (const header of headers) {
         lines.push(`    ${JSON.stringify(header.key)}: \`${(0, parser_1.postmanVarsToTemplate)((0, parser_1.injectCollectionPlaceholders)(header.value), 'requestVars')}\`,`);
     }
+    // [BUG-FIX] Authorization header yoksa adminToken'ı ekle
+    if (!authorizationHeader) {
+        lines.push('    "Authorization": `Bearer ${adminToken}`,');
+    }
     lines.push('  };');
     lines.push(`  const deleteResponse = await request.fetch(\`${(0, parser_1.postmanVarsToTemplate)(url, 'requestVars')}\`, {`);
     lines.push('    method: "DELETE",');
     lines.push('    headers: requestHeaders,');
-    lines.push('    data: JSON.stringify({ id: freshId }),');
+    lines.push(`    data: JSON.stringify({ ${JSON.stringify(idFieldName)}: freshId }),`);
     lines.push('  });');
     lines.push('  const responseBody: any = await ResponseValidator.safeJson(deleteResponse);');
     lines.push(`  ResponseValidator.expectStatus(deleteResponse, ${JSON.stringify(config_1.STATUS_CODES.smartDeleteExpected)});`);
@@ -915,7 +1035,7 @@ function buildFakerVariantTestBlock(item, prefixLabels, variantIndex) {
             return u.replace(/^https?:\/\/[^/]+/, '') || '/';
         }
     };
-    const testTitle = `${requestName} › [${method.toUpperCase()}] ${cleanPath(url)} | Data-Driven | ${variantLabel}`;
+    const testTitle = `${[...prefixLabels, requestName].join(' › ')} › [${method.toUpperCase()}] ${cleanPath(url)} | Data-Driven | ${variantLabel}`;
     const lines = [];
     lines.push(`test(${JSON.stringify(testTitle)}, async ({ request }) => {`);
     lines.push(`  if (process.env.SKIP_MAIL && /mail/i.test(${JSON.stringify(url)})) test.skip(true, 'Mail API quota exceeded');`);
@@ -1031,9 +1151,10 @@ function buildSpecFileContent(describeLabel, requestItems, prefixLabels, helperI
         const preRequestAssignments = (0, parser_1.collectPreRequestVariableAssignments)(item);
         const entityOverride = getEntityIdBodyOverride(templatedBody, url, requestName);
         const normalizedBody = entityOverride.body;
-        const hasIdInBody = normalizedBody !== null && /("id"|'id')\s*:/.test(normalizedBody);
+        const hasHardcodedIdInBody = normalizedBody !== null
+            && /(?:"id"|'id')\s*:\s*"(?!\{\{)[^"]+(?<!\}\})"/.test(normalizedBody);
         const isDeleteMethod = method === 'DELETE';
-        const isDeleteWithHardcodedId = isDeleteMethod && hasIdInBody;
+        const isDeleteWithHardcodedId = isDeleteMethod && hasHardcodedIdInBody;
         if (isDeleteWithHardcodedId) {
             tests.push(buildSmartDeleteTestBlock(item, prefixLabels));
         }
@@ -1068,10 +1189,10 @@ function buildSpecFileContent(describeLabel, requestItems, prefixLabels, helperI
         .map((line) => (line ? `  ${line}` : line))
         .join('\n');
     return [
-        "import { test, expect } from '@playwright/test';",
+        "import { test, expect } from '../../../playwright-capture/fixtures';",
         "import { faker } from '@faker-js/faker';",
         "import { z } from 'zod';",
-        `import { DataHelpers, EnvHelpers, ResponseValidator } from ${JSON.stringify(helperImportPath)};`,
+        `import { DataHelpers, EnvHelpers, ResponseValidator, FieldValidators } from ${JSON.stringify(helperImportPath)};`,
         '',
         `const requiredEnv = ${JSON.stringify(requiredEnvNames)} as const;`,
         ...(shouldAddEntityRefreshHook
@@ -1149,8 +1270,10 @@ function injectDynamicStatusAsserts(itemNode) {
                 scenarioLabel = 'Bad Request';
             else if (statusCode >= 500)
                 scenarioLabel = 'Server Error';
-            if (!itemNode.name.includes('[')) {
-                itemNode.name = `${itemNode.name} [${scenarioLabel}]`;
+            // [BUG-FIX] itemNode.name undefined olabilir — safe string coercion
+            const itemName = String(itemNode.name ?? '');
+            if (!itemName.includes('[')) {
+                itemNode.name = `${itemName} [${scenarioLabel}]`;
             }
         }
     }

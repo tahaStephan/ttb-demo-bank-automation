@@ -1109,6 +1109,16 @@ export function buildSmartDeleteTestBlock(item: any, prefixLabels: string[]): st
 	const headers = getHeaders(request.header)
 	const authorizationHeader = findAuthorizationHeader(headers)
 
+	// Detect the ID field name used in the original DELETE body so the smart-chain
+	// sends the correct field, not always a hard-coded 'id'.
+	const rawDeleteBody = getRawBody(request.body)
+	const originalParsedDeleteBody = rawDeleteBody ? tryParseRawJson(rawDeleteBody) : null
+	let idFieldName = 'id'
+	if (originalParsedDeleteBody) {
+		const detectedKey = Object.keys(originalParsedDeleteBody).find((k) => isIdLikeKey(k))
+		if (detectedKey) idFieldName = detectedKey
+	}
+
 	const cleanPath = (u: string) => {
 		try {
 			if (u.startsWith('http')) {
@@ -1175,7 +1185,7 @@ export function buildSmartDeleteTestBlock(item: any, prefixLabels: string[]): st
 	lines.push(`  const deleteResponse = await request.fetch(\`${postmanVarsToTemplate(url, 'requestVars')}\`, {`)
 	lines.push('    method: "DELETE",')
 	lines.push('    headers: requestHeaders,')
-	lines.push('    data: JSON.stringify({ id: freshId }),')
+	lines.push(`    data: JSON.stringify({ ${JSON.stringify(idFieldName)}: freshId }),`)
 	lines.push('  });')
 	lines.push('  const responseBody: any = await ResponseValidator.safeJson(deleteResponse);')
 	lines.push(`  ResponseValidator.expectStatus(deleteResponse, ${JSON.stringify(STATUS_CODES.smartDeleteExpected)});`)
@@ -1342,9 +1352,10 @@ export function buildSpecFileContent(
 		const preRequestAssignments = collectPreRequestVariableAssignments(item)
 		const entityOverride = getEntityIdBodyOverride(templatedBody, url, requestName)
 		const normalizedBody = entityOverride.body
-		const hasIdInBody = normalizedBody !== null && /("id"|'id')\s*:/.test(normalizedBody)
+		const hasHardcodedIdInBody = normalizedBody !== null
+			&& /(?:"id"|'id')\s*:\s*"(?!\{\{)[^"]+(?<!\}\})"/.test(normalizedBody)
 		const isDeleteMethod = method === 'DELETE'
-		const isDeleteWithHardcodedId = isDeleteMethod && hasIdInBody
+		const isDeleteWithHardcodedId = isDeleteMethod && hasHardcodedIdInBody
 
 		if (isDeleteWithHardcodedId) {
 			tests.push(buildSmartDeleteTestBlock(item, prefixLabels))
@@ -1384,10 +1395,10 @@ export function buildSpecFileContent(
 		.join('\n')
 
 	return [
-		"import { test, expect } from '@playwright/test';",
+		"import { test, expect } from '../../../playwright-capture/fixtures';",
 		"import { faker } from '@faker-js/faker';",
 		"import { z } from 'zod';",
-		`import { DataHelpers, EnvHelpers, ResponseValidator } from ${JSON.stringify(helperImportPath)};`,
+		`import { DataHelpers, EnvHelpers, ResponseValidator, FieldValidators } from ${JSON.stringify(helperImportPath)};`,
 		'',
 		`const requiredEnv = ${JSON.stringify(requiredEnvNames)} as const;`,
 		...(shouldAddEntityRefreshHook

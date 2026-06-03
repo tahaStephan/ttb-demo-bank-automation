@@ -73,7 +73,7 @@ import { postmanVarsToTemplate, tryParseJsonValue } from './parser'
 import { buildRuntimeValidatorHelpers } from './validators'
 
 export function applyFakerTokens(value: unknown, parentKey = '', requestUrl = ''): unknown {
-	const isPlaceholder = (entry: unknown) => entry === 'string' || entry === '' || entry === null || entry === undefined
+	const isPlaceholder = (entry: unknown) => typeof entry === 'string' || entry === '' || entry === null || entry === undefined
 
 	if (Array.isArray(value)) {
 		return value.map((entry) => applyFakerTokens(entry, parentKey, requestUrl))
@@ -207,7 +207,7 @@ export function replaceFakerTokens(stringifiedJson: unknown): string {
 		.split(FAKER_DATE_FUTURE)
 		.join(`\${DataHelpers.getFutureDateString(faker.number.int({ min: ${TEST_DATA_CONFIG.fakeDateFutureMin}, max: ${TEST_DATA_CONFIG.fakeDateFutureMax} }))}`)
 		.split(FAKER_DATE_PAST)
-		.join(`\${DataHelpers.getFutureDateString(faker.number.int({ min: ${TEST_DATA_CONFIG.fakeDatePastMin}, max: ${TEST_DATA_CONFIG.fakeDatePastMax} }))}`)
+		.join(`\${DataHelpers.getPastDateString(faker.number.int({ min: ${TEST_DATA_CONFIG.fakeDatePastMin}, max: ${TEST_DATA_CONFIG.fakeDatePastMax} }))}`)
 		.split(FAKER_CITY)
 		.join('${faker.location.city()}')
 		.split(FAKER_COUNTRY)
@@ -339,6 +339,7 @@ export function buildApiTestHelpersContent(): string {
 	return [
 		"import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';",
 		"import { randomUUID } from 'node:crypto';",
+		"import { faker } from '@faker-js/faker';",
 		'',
 		'export class EnvHelpers {',
 		'  static requireEnv(name: string): string {',
@@ -401,14 +402,43 @@ export function buildApiTestHelpersContent(): string {
 		'    return d.toISOString().slice(0, 10);',
 		'  }',
 		'',
+		'  static getPastDateString(offsetDays = 7): string {',
+		'    const d = new Date();',
+		'    d.setUTCDate(d.getUTCDate() - offsetDays);',
+		'    return d.toISOString().slice(0, 10);',
+		'  }',
+		'',
 		'  static tckn(): string {',
-		'    const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));',
+		'    const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)) as number[];',
 		'    if (digits[0] === 0) digits[0] = 1;',
-		'    const sumOdd = digits[0] + digits[2] + digits[4] + digits[6] + digits[8];',
-		'    const sumEven = digits[1] + digits[3] + digits[5] + digits[7];',
+		'    const sumOdd = digits[0]! + digits[2]! + digits[4]! + digits[6]! + digits[8]!;',
+		'    const sumEven = digits[1]! + digits[3]! + digits[5]! + digits[7]!;',
 		'    const d10 = (sumOdd * 7 - sumEven) % 10;',
 		'    const d11 = (digits.reduce((a, b) => a + b, 0) + d10) % 10;',
 		'    return digits.join("") + d10 + d11;',
+		'  }',
+		'',
+		'  static validateIban(iban: string): boolean {',
+		'    const str = iban.replace(/[^A-Z0-9]/gi, "").toUpperCase();',
+		'    const rearranged = str.slice(4) + str.slice(0, 4);',
+		'    const numeric = rearranged.split("").map(c => {',
+		'      const n = c.charCodeAt(0);',
+		'      return n >= 65 && n <= 90 ? String(n - 55) : c;',
+		'    }).join("");',
+		'    return Number(BigInt(numeric) % 97n) === 1;',
+		'  }',
+		'',
+		'  /** Generates a checksum-invalid IBAN for negative testing */  ',
+		'  static generateInvalidIban(countryCode = "TR"): string {',
+		'    const lengths: Record<string, number> = { TR: 26, DE: 22, GB: 22, FR: 27, NL: 18, IT: 27, ES: 24 };',
+		'    const len = lengths[countryCode] ?? 26;',
+		'    const bban = Array.from({ length: len - 4 }, () => Math.floor(Math.random() * 10)).join("");',
+		'    const candidate = `${countryCode}00${bban}`;',
+		'    // Verify the generated value is actually invalid (edge case safety)',
+		'    if (!this.validateIban(candidate)) return candidate;',
+		'    // Cosmic-luck fallback: flip last digit to break checksum',
+		'    const last = Number(candidate.slice(-1));',
+		'    return candidate.slice(0, -1) + String((last + 1) % 10);',
 		'  }',
 		'',
 		'  static iban(countryCode = "TR", bankCode = "00062"): string {',
@@ -429,12 +459,12 @@ export function buildApiTestHelpersContent(): string {
 		'',
 		'  static vkn(): string {',
 		'    // Turkish Tax ID (Vergi Kimlik Numaras\u0131) \u2014 10 digits with mod-11 checksum',
-		'    const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));',
+		'    const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)) as number[];',
 		'    if (digits[0] === 0) digits[0] = Math.floor(Math.random() * 9) + 1;',
 		'    let sum = 0;',
 		'    for (let i = 0; i < 9; i++) {',
 		'      const power = Math.pow(2, 9 - i) % 9;',
-		'      sum += ((digits[i] + power) % 9) * (i % 2 === 0 ? 7 : 1);',
+		'      sum += ((digits[i]! + power) % 9) * (i % 2 === 0 ? 7 : 1);',
 		'    }',
 		'    const check = (10 - (sum % 10)) % 10;',
 		'    return digits.join("") + check;',
@@ -461,7 +491,7 @@ export function buildApiTestHelpersContent(): string {
 		'      ? process.env.ACCOUNT_TYPE_VALUES.split(",").map(s => s.trim()).filter(Boolean)',
 		'      : null;',
 		'    const types = envTypes && envTypes.length > 0 ? envTypes : defaultTypes;',
-		'    return types[Math.floor(Math.random() * types.length)];',
+		'    return types[Math.floor(Math.random() * types.length)] ?? defaultTypes[0]!;',
 		'  }',
 		'',
 		'  static transactionType(): string {',
@@ -472,7 +502,7 @@ export function buildApiTestHelpersContent(): string {
 		'      ? process.env.TRANSACTION_TYPE_VALUES.split(",").map(s => s.trim()).filter(Boolean)',
 		'      : null;',
 		'    const types = envTypes && envTypes.length > 0 ? envTypes : defaultTypes;',
-		'    return types[Math.floor(Math.random() * types.length)];',
+		'    return types[Math.floor(Math.random() * types.length)] ?? defaultTypes[0]!;',
 		'  }',
 		'',
 		'  static merchantId(): string {',

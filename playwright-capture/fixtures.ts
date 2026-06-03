@@ -99,38 +99,29 @@ export const test = base.extend<PostmanFixtures & PostmanFixtureOptions>({
       use: () => Promise<void>,
       testInfo: TestInfo,
     ) => {
-      // Let the test run.
-      await use();
-
-      // [BANK-05] Drain late-arriving async body reads with timeout guard.
+      // DÜZELTME BURADA: Testi try/finally içine alıyoruz.
+      // Eğer test çökerse (örn. timeout, expect hatası), use() exception fırlatır.
+      // finally bloğu sayesinde hata fırlatılsa bile capture işlemleri yarım kalmaz.
       try {
-        await postmanCapture.waitForPending();
-      } catch (err) {
-        console.warn(
-          `[PostmanCapture] waitForPending failed for "${testInfo.title}":`,
-          err,
-        );
-      }
+        await use();
+      } finally {
+        try {
+          await postmanCapture.waitForPending();
+        } catch (err) {
+          console.warn(`[PostmanCapture] waitForPending failed for "${testInfo.title}":`, err);
+        }
 
-      // [BUG-05] Safety-net removeListener before save — ensures the listener
-      // is gone even if the named fixture teardown runs after this block.
-      try {
-        postmanCapture.removeListener();
-      } catch (err) {
-        console.warn(
-          `[PostmanCapture] removeListener failed for "${testInfo.title}":`,
-          err,
-        );
-      }
+        try {
+          postmanCapture.removeListener();
+        } catch (err) {
+          console.warn(`[PostmanCapture] removeListener failed for "${testInfo.title}":`, err);
+        }
 
-      // Persist — never throw so a capture failure can't fail a passing test.
-      try {
-        await postmanCapture.save(testInfo.testId);
-      } catch (err) {
-        console.warn(
-          `[PostmanCapture] save failed for "${testInfo.title}":`,
-          err,
-        );
+        try {
+          await postmanCapture.save(testInfo.testId);
+        } catch (err) {
+          console.warn(`[PostmanCapture] save failed for "${testInfo.title}":`, err);
+        }
       }
     },
     { auto: true },

@@ -142,8 +142,16 @@ const cli_1 = require("./cli");
         catch (error) {
             (0, cli_1.fail)(`Swagger/OpenAPI JSON dosyasi okunamadi veya ayristirilamadi: ${error instanceof Error ? error.message : String(error)}`);
         }
-        const { constraintsLookup } = (0, swagger_1.parseSwaggerConstraints)(swaggerData);
-        console.log(`[BILGI] Swagger kisitlari yuklendi: ${constraintsLookup.size} endpoint bulundu`);
+        // [BUG-FIX] parseSwaggerConstraints dahili olarak global swaggerConstraintsLookup'ı
+        // dolduruyor ama bu dışarıdan görünmüyordu. Artık dönen referansı import edip
+        // doğrulama yapıyoruz — eğer global Map boş kalırsa kullanıcı uyarılır.
+        const { constraintsLookup, responseStatusLookup } = (0, swagger_1.parseSwaggerConstraints)(swaggerData);
+        if (constraintsLookup.size === 0) {
+            console.warn('[UYARI] Swagger dosyasi parse edildi ancak hicbir endpoint kisiti bulunamadi. Dosya formati kontrol edin (OpenAPI 3.x bekleniyor).');
+        }
+        else {
+            console.log(`[BILGI] Swagger kisitlari yuklendi: ${constraintsLookup.size} endpoint, ${responseStatusLookup.size} status mapping bulundu`);
+        }
     }
     const collectionVariables = (0, parser_1.extractCollectionVariables)(collection);
     (0, parser_1.indexCollectionVariables)(collectionVariables);
@@ -199,15 +207,28 @@ const cli_1 = require("./cli");
     const envPath = path.resolve(process.cwd(), '.env');
     const envTextAfterBootstrap = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';
     const envMapAfterBootstrap = (0, parser_1.parseEnvMap)(envTextAfterBootstrap);
-    const changeMeVariables = collectionVariables
-        .filter((variable) => (0, parser_1.isStaticFixtureValue)(variable.rawKey, variable.value))
-        .filter((variable) => {
-        const currentValue = (0, parser_1.decodeEnvValue)(envMapAfterBootstrap.get(variable.envName) ?? '');
-        return (0, parser_1.isStaticFixtureValue)(variable.rawKey, currentValue);
-    })
-        .map((variable) => variable.envName);
-    if (changeMeVariables.length > 0) {
-        console.log(`[UYARI] Lutfen .env dosyasindaki su degiskenleri gecerli bilgilerinizle guncelleyin: ${changeMeVariables.join(', ')}`);
+    const appendedVars = [];
+    for (const envName of Array.from(context_2.discoveredEnvVars)) {
+        if (!envMapAfterBootstrap.has(envName)) {
+            appendedVars.push(`${envName}=CHANGE_ME`);
+            envMapAfterBootstrap.set(envName, 'CHANGE_ME');
+        }
+    }
+    if (appendedVars.length > 0) {
+        const prefix = envTextAfterBootstrap && !envTextAfterBootstrap.endsWith('\n') ? '\n' : '';
+        fs.appendFileSync(envPath, prefix + appendedVars.join('\n') + '\n', 'utf8');
+        console.log(`\n[BILGI] Eksik degiskenler otomatik olarak .env dosyaniza eklendi (lutfen CHANGE_ME degerlerini guncelleyin).`);
+    }
+    const allChangeMeVariables = new Set([
+        ...collectionVariables.map(v => v.envName),
+        ...Array.from(context_2.discoveredEnvVars)
+    ]);
+    const missingOrChangeMe = Array.from(allChangeMeVariables).filter((envName) => {
+        const val = (0, parser_1.decodeEnvValue)(envMapAfterBootstrap.get(envName) ?? '');
+        return (0, parser_1.isStaticFixtureValue)(envName, val) || !val;
+    });
+    if (missingOrChangeMe.length > 0) {
+        console.log(`\n[UYARI] Lutfen .env dosyasindaki su degiskenleri gecerli bilgilerinizle guncelleyin: \n- ${missingOrChangeMe.join('\n- ')}`);
     }
 })().catch((error) => {
     (0, cli_1.fail)(error instanceof Error ? error.message : String(error));

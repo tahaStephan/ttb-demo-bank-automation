@@ -64,7 +64,7 @@ exports.decodeEnvValue = decodeEnvValue;
 exports.isMissingOrPlaceholder = isMissingOrPlaceholder;
 exports.isKnownDummyUuid = isKnownDummyUuid;
 exports.isStaticFixtureValue = isStaticFixtureValue;
-const path = __importStar(require("path"));
+const path = __importStar(require("node:path"));
 const config_1 = require("./config");
 const context_1 = require("./context");
 function toPosixPath(value) {
@@ -551,13 +551,19 @@ function decodeEnvValue(rawValue) {
     const value = String(rawValue ?? '').trim();
     if (!value)
         return '';
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    // Double-quoted strings: use JSON.parse for proper escape sequence handling
+    if (value.startsWith('"') && value.endsWith('"')) {
         try {
             return JSON.parse(value);
         }
         catch {
             return value.slice(1, -1);
         }
+    }
+    // Single-quoted strings: JSON.parse would always throw, so handle manually.
+    // Unescape \' and \\ sequences that are valid in .env single-quoted values.
+    if (value.startsWith("'") && value.endsWith("'")) {
+        return value.slice(1, -1).replace(/\\'/g, "'").replace(/\\\\/g, '\\');
     }
     return value;
 }

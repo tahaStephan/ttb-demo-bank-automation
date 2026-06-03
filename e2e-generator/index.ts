@@ -220,16 +220,31 @@ import {
 	const envTextAfterBootstrap = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : ''
 	const envMapAfterBootstrap = parseEnvMap(envTextAfterBootstrap)
 
-	const changeMeVariables = collectionVariables
-		.filter((variable) => isStaticFixtureValue(variable.rawKey, variable.value))
-		.filter((variable) => {
-			const currentValue = decodeEnvValue(envMapAfterBootstrap.get(variable.envName) ?? '')
-			return isStaticFixtureValue(variable.rawKey, currentValue)
-		})
-		.map((variable) => variable.envName)
+	const appendedVars: string[] = []
+	for (const envName of Array.from(discoveredEnvVars)) {
+		if (!envMapAfterBootstrap.has(envName)) {
+			appendedVars.push(`${envName}=CHANGE_ME`)
+			envMapAfterBootstrap.set(envName, 'CHANGE_ME')
+		}
+	}
+	if (appendedVars.length > 0) {
+		const prefix = envTextAfterBootstrap && !envTextAfterBootstrap.endsWith('\n') ? '\n' : ''
+		fs.appendFileSync(envPath, prefix + appendedVars.join('\n') + '\n', 'utf8')
+		console.log(`\n[BILGI] Eksik degiskenler otomatik olarak .env dosyaniza eklendi (lutfen CHANGE_ME degerlerini guncelleyin).`)
+	}
 
-	if (changeMeVariables.length > 0) {
-		console.log(`[UYARI] Lutfen .env dosyasindaki su degiskenleri gecerli bilgilerinizle guncelleyin: ${changeMeVariables.join(', ')}`)
+	const allChangeMeVariables = new Set([
+		...collectionVariables.map(v => v.envName),
+		...Array.from(discoveredEnvVars)
+	])
+
+	const missingOrChangeMe = Array.from(allChangeMeVariables).filter((envName) => {
+		const val = decodeEnvValue(envMapAfterBootstrap.get(envName) ?? '')
+		return isStaticFixtureValue(envName, val) || !val
+	})
+
+	if (missingOrChangeMe.length > 0) {
+		console.log(`\n[UYARI] Lutfen .env dosyasindaki su degiskenleri gecerli bilgilerinizle guncelleyin: \n- ${missingOrChangeMe.join('\n- ')}`)
 	}
 })().catch((error) => {
 	fail(error instanceof Error ? error.message : String(error))

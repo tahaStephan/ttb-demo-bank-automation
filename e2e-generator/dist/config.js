@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.FAKER_AMOUNT_PATTERN = exports.FAKER_IBAN_PATTERN = exports.FAKER_CREDIT_CARD_PATTERN = exports.FAKER_AVATAR_PATTERN = exports.FAKER_AGE_PATTERN = exports.FAKER_PASSWORD_PATTERN = exports.FAKER_USERNAME_PATTERN = exports.FAKER_NAME_KEY_PATTERN = exports.FAKER_EMAIL_KEY_PATTERN = exports.DATE_KEY_PATTERN = exports.FAKER_MERCHANT_ID = exports.FAKER_TRANSACTION_TYPE = exports.FAKER_ACCOUNT_TYPE = exports.FAKER_VKN = exports.FAKER_SWIFT_BIC = exports.FAKER_AVATAR = exports.FAKER_AGE = exports.FAKER_PASSWORD = exports.FAKER_USERNAME = exports.FAKER_TCKN = exports.FAKER_IP = exports.FAKER_UUID = exports.FAKER_COMPANY = exports.FAKER_PHONE = exports.FAKER_ADDRESS = exports.FAKER_COUNTRY = exports.FAKER_CITY = exports.FAKER_DATE_PAST = exports.FAKER_DATE_FUTURE = exports.FAKER_CURRENCY = exports.FAKER_AMOUNT = exports.FAKER_IBAN = exports.FAKER_CREDIT_CARD = exports.FAKER_NUMBER = exports.FAKER_WORD = exports.FAKER_NAME = exports.FAKER_EMAIL = exports.OVERSIZED_PAYLOAD_TOKEN = exports.DYNAMIC_FUTURE_END_DATE_TOKEN = exports.DYNAMIC_FUTURE_START_DATE_TOKEN = exports.DYNAMIC_FUTURE_DATE_TOKEN = exports.HINTS_MAX_PAYLOAD_LENGTH = exports.HINTS_END = exports.HINTS_START = exports.STATUS_CODES = exports.TEST_DATA_CONFIG = exports.SQLI_FUZZ_PAYLOAD = exports.XSS_FUZZ_PAYLOAD = exports.SQLI_FUZZ_PAYLOADS = exports.XSS_FUZZ_PAYLOADS = void 0;
-exports.generationSettings = exports.KNOWN_DUMMY_UUIDS = exports.ID_OR_UUID_KEY_PATTERN = exports.TAX_KEY_PATTERN = exports.IBAN_KEY_PATTERN = exports.TCKN_KEY_PATTERN = exports.PHONE_KEY_PATTERN = exports.EMAIL_KEY_PATTERN = exports.FAKER_MERCHANT_ID_PATTERN = exports.FAKER_TRANSACTION_TYPE_PATTERN = exports.FAKER_ACCOUNT_TYPE_PATTERN = exports.FAKER_VKN_PATTERN = exports.FAKER_SWIFT_BIC_PATTERN = exports.FAKER_TCKN_PATTERN = exports.FAKER_IP_PATTERN = exports.FAKER_UUID_PATTERN = exports.FAKER_COMPANY_PATTERN = exports.FAKER_PHONE_PATTERN = exports.FAKER_ADDRESS_PATTERN = exports.FAKER_COUNTRY_PATTERN = exports.FAKER_CITY_PATTERN = exports.FAKER_DATE_PAST_PATTERN = exports.FAKER_DATE_FUTURE_PATTERN = exports.FAKER_CURRENCY_PATTERN = void 0;
+exports.FAKER_AVATAR_PATTERN = exports.FAKER_AGE_PATTERN = exports.FAKER_PASSWORD_PATTERN = exports.FAKER_USERNAME_PATTERN = exports.FAKER_NAME_KEY_PATTERN = exports.FAKER_EMAIL_KEY_PATTERN = exports.DATE_KEY_PATTERN = exports.FAKER_ACCOUNT_NUMBER = exports.FAKER_BRANCH_CODE = exports.FAKER_REFERENCE = exports.FAKER_MERCHANT_ID = exports.FAKER_TRANSACTION_TYPE = exports.FAKER_ACCOUNT_TYPE = exports.FAKER_VKN = exports.FAKER_SWIFT_BIC = exports.FAKER_AVATAR = exports.FAKER_AGE = exports.FAKER_PASSWORD = exports.FAKER_USERNAME = exports.FAKER_TCKN = exports.FAKER_IP = exports.FAKER_UUID = exports.FAKER_COMPANY = exports.FAKER_PHONE = exports.FAKER_ADDRESS = exports.FAKER_COUNTRY = exports.FAKER_CITY = exports.FAKER_DATE_PAST = exports.FAKER_DATE_FUTURE = exports.FAKER_CURRENCY = exports.FAKER_AMOUNT = exports.FAKER_IBAN = exports.FAKER_CREDIT_CARD = exports.FAKER_NUMBER = exports.FAKER_WORD = exports.FAKER_NAME = exports.FAKER_EMAIL = exports.OVERSIZED_PAYLOAD_TOKEN = exports.DYNAMIC_FUTURE_END_DATE_TOKEN = exports.DYNAMIC_FUTURE_START_DATE_TOKEN = exports.DYNAMIC_FUTURE_DATE_TOKEN = exports.HINTS_MAX_PAYLOAD_LENGTH = exports.HINTS_END = exports.HINTS_START = exports.STATUS_CODES = exports.TEST_DATA_CONFIG = exports.SQLI_FUZZ_PAYLOAD = exports.XSS_FUZZ_PAYLOAD = exports.SQLI_FUZZ_PAYLOADS = exports.XSS_FUZZ_PAYLOADS = void 0;
+exports.generationSettings = exports.KNOWN_DUMMY_UUIDS = exports.ID_OR_UUID_KEY_PATTERN = exports.TAX_KEY_PATTERN = exports.IBAN_KEY_PATTERN = exports.TCKN_KEY_PATTERN = exports.PHONE_KEY_PATTERN = exports.EMAIL_KEY_PATTERN = exports.FAKER_ACCOUNT_NUMBER_PATTERN = exports.FAKER_BRANCH_CODE_PATTERN = exports.FAKER_REFERENCE_PATTERN = exports.FAKER_MERCHANT_ID_PATTERN = exports.FAKER_TRANSACTION_TYPE_PATTERN = exports.FAKER_ACCOUNT_TYPE_PATTERN = exports.FAKER_VKN_PATTERN = exports.FAKER_SWIFT_BIC_PATTERN = exports.FAKER_TCKN_PATTERN = exports.FAKER_IP_PATTERN = exports.FAKER_UUID_PATTERN = exports.FAKER_COMPANY_PATTERN = exports.FAKER_PHONE_PATTERN = exports.FAKER_ADDRESS_PATTERN = exports.FAKER_COUNTRY_PATTERN = exports.FAKER_CITY_PATTERN = exports.FAKER_DATE_PAST_PATTERN = exports.FAKER_DATE_FUTURE_PATTERN = exports.FAKER_CURRENCY_PATTERN = exports.FAKER_AMOUNT_PATTERN = exports.FAKER_IBAN_PATTERN = exports.FAKER_CREDIT_CARD_PATTERN = void 0;
 exports.pickFuzzPayload = pickFuzzPayload;
 exports.extractHintsPayload = extractHintsPayload;
 exports.parseHintBoolean = parseHintBoolean;
@@ -117,6 +117,18 @@ exports.STATUS_CODES = {
     relaxedStrict400: [200, 400, 422],
     retryNotFound: [200, 404],
     createVariant: [200, 201, 400, 401, 403, 422],
+    checksumInvalid: {
+        adaptive: [200, 201, 400, 422],
+        strict: [400, 422],
+    },
+    crossField: {
+        adaptive: [200, 201, 400, 422],
+        strict: [400, 422],
+    },
+    amountBoundary: {
+        adaptive: [200, 201, 400, 422],
+        strict: [400, 422],
+    },
 };
 exports.HINTS_START = '<!--x-generate-tests:';
 exports.HINTS_END = '-->';
@@ -282,6 +294,17 @@ function normalizeItemHints(rawHints) {
         if (parsed)
             normalized['x-invalid-jwt-expected-statuses'] = parsed;
     }
+    // [BUG-FIX] Bağımsız path-traversal ve oversized status hint'leri
+    if (Object.prototype.hasOwnProperty.call(source, 'x-path-traversal-expected-statuses')) {
+        const parsed = parseHintStatuses(source['x-path-traversal-expected-statuses']);
+        if (parsed)
+            normalized['x-path-traversal-expected-statuses'] = parsed;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'x-oversized-expected-statuses')) {
+        const parsed = parseHintStatuses(source['x-oversized-expected-statuses']);
+        if (parsed)
+            normalized['x-oversized-expected-statuses'] = parsed;
+    }
     return normalized;
 }
 function parseItemHints(item) {
@@ -329,6 +352,9 @@ exports.FAKER_VKN = '__COPILOT_FAKER_VKN__';
 exports.FAKER_ACCOUNT_TYPE = '__COPILOT_FAKER_ACCOUNT_TYPE__';
 exports.FAKER_TRANSACTION_TYPE = '__COPILOT_FAKER_TRANSACTION_TYPE__';
 exports.FAKER_MERCHANT_ID = '__COPILOT_FAKER_MERCHANT_ID__';
+exports.FAKER_REFERENCE = '__COPILOT_FAKER_REFERENCE__';
+exports.FAKER_BRANCH_CODE = '__COPILOT_FAKER_BRANCH_CODE__';
+exports.FAKER_ACCOUNT_NUMBER = '__COPILOT_FAKER_ACCOUNT_NUMBER__';
 exports.DATE_KEY_PATTERN = /(date|start|end|tarih|fecha|datum|data|дата)/i;
 exports.FAKER_EMAIL_KEY_PATTERN = /(mail|email|eposta|correo|e_mail|emailaddress)/i;
 exports.FAKER_NAME_KEY_PATTERN = /(name|fullname|full_name|first|last|surname|ad|soyad|isim|nombre|nom|nachname|vorname|nome)/i;
@@ -336,9 +362,9 @@ exports.FAKER_USERNAME_PATTERN = /(username|uname|kullanici_?adi|login_?name|log
 exports.FAKER_PASSWORD_PATTERN = /(password|pass|pwd|sifre|parola|passwd|passwort|mot_?de_?passe|contrasena)/i;
 exports.FAKER_AGE_PATTERN = /(age|yas|edad|alter|age_?years)/i;
 exports.FAKER_AVATAR_PATTERN = /(avatar|image|profile_?pic|foto|photo|picture|thumbnail)/i;
-exports.FAKER_CREDIT_CARD_PATTERN = /(card|cc|pan|credit_?card|kart_?no|card_?number|cardno|debit_?card)/i;
-exports.FAKER_IBAN_PATTERN = /(iban|account_?no|bank_?account|hesap_?no|compte|kontonummer|rekening)/i;
-exports.FAKER_AMOUNT_PATTERN = /(amount|balance|price|total|subtotal|tax|fee|tutar|fiyat|miktar|montant|importe|betrag|monto|valor|prix|prezzo)/i;
+exports.FAKER_CREDIT_CARD_PATTERN = /(card|cc|pan|credit_?card|kart_?no|card_?number|cardno|debit_?card|card_?pan|masked_?pan|primary_?account_?number|issuer_?card|kart_?numara|kartno|kredi_?kart)/i;
+exports.FAKER_IBAN_PATTERN = /(iban|account_?no|bank_?account|hesap_?no|compte|kontonummer|rekening|alacakli_?hesap|beneficiary_?account|sender_?account|receiver_?account|creditor_?account|debtor_?account|remittance_?account|source_?iban|target_?iban|from_?iban|to_?iban|payer_?iban|payee_?iban)/i;
+exports.FAKER_AMOUNT_PATTERN = /(amount|balance|price|total|subtotal|tax|fee|tutar|fiyat|miktar|montant|importe|betrag|monto|valor|prix|prezzo|komisyon|commission|masraf|charge|interest|faiz|bakiye|alacak|borc|credit_?amount|debit_?amount|net_?amount|gross_?amount|installment|taksit|vade_?tutari)/i;
 exports.FAKER_CURRENCY_PATTERN = /(currency|money_?type|para_?birimi|devise|waehrung|moneda|valuta|moeda|currency_?code|iso_?currency)/i;
 exports.FAKER_DATE_FUTURE_PATTERN = /(checkout|departure|end_?date|expire|valid_?until|donus|bitis|expiry|expiration|valid_?thru|valid_?to)/i;
 exports.FAKER_DATE_PAST_PATTERN = /(checkin|arrival|start_?date|birth|created_?at|dob|dogum|baslangic|issued_?at|issue_?date|born_?at)/i;
@@ -349,12 +375,15 @@ exports.FAKER_PHONE_PATTERN = /(phone|mobile|cell|tel|contact_?no|telefon|cep|gs
 exports.FAKER_COMPANY_PATTERN = /(company|org|business|employer|sirket|firma|empresa|societe|unternehmen|azienda|empresa)/i;
 exports.FAKER_UUID_PATTERN = /(uuid|guid|id|token)/i;
 exports.FAKER_IP_PATTERN = /(ip_?address|client_?ip|ip_?addr|remote_?addr|source_?ip)/i;
-exports.FAKER_TCKN_PATTERN = /(tckn|tc_?no|identity|kimlik|national_?id|id_?number|cin_?no)/i;
-exports.FAKER_SWIFT_BIC_PATTERN = /(swift|bic|swift_?bic|bic_?code|swift_?code)/i;
-exports.FAKER_VKN_PATTERN = /(vkn|vergi_?no|tax_?id|vergino|tax_?number|taxpayer_?id|vat_?number|vat_?id|fiscal_?id)/i;
+exports.FAKER_TCKN_PATTERN = /(tckn|tc_?no|identity|kimlik|national_?id|id_?number|cin_?no|tc_?kimlik|citizen_?id|personal_?id|id_?no|nufus_?cuzdani|bireysel_?id|individual_?id)/i;
+exports.FAKER_SWIFT_BIC_PATTERN = /(swift|bic|swift_?bic|bic_?code|swift_?code|correspondent_?bank|muhabir_?banka|intermediary_?bank|routing_?code)/i;
+exports.FAKER_VKN_PATTERN = /(vkn|vergi_?no|tax_?id|vergino|tax_?number|taxpayer_?id|vat_?number|vat_?id|fiscal_?id|vergi_?kimlik|tax_?registration|tax_?payer|tax_?code|matrah)/i;
 exports.FAKER_ACCOUNT_TYPE_PATTERN = /(account_?type|hesap_?turu|hesap_?tipi|tipo_?cuenta|type_?compte|kontenart|account_?category)/i;
 exports.FAKER_TRANSACTION_TYPE_PATTERN = /(transaction_?type|islem_?turu|transfer_?type|tipo_?transaccion|type_?transaction|payment_?type|transfer_?method)/i;
 exports.FAKER_MERCHANT_ID_PATTERN = /(merchant_?id|terminal_?id|pos_?id|isyeri_?no|acquirer_?id|merchant_?code|store_?id)/i;
+exports.FAKER_REFERENCE_PATTERN = /(reference|ref_?no|dekont|receipt|transaction_?ref|transfer_?ref|islem_?referans|sira_?no|seq_?no)/i;
+exports.FAKER_BRANCH_CODE_PATTERN = /(branch|sube|sube_?kodu|branch_?code|branch_?no|filiale|sucursal|agence)/i;
+exports.FAKER_ACCOUNT_NUMBER_PATTERN = /(hesap_?numarasi|account_?number|acc_?no|acc_?number|rekening_?nummer)/i;
 exports.EMAIL_KEY_PATTERN = /(mail|email|eposta)/i;
 exports.PHONE_KEY_PATTERN = /(phone|telefon|cep|gsm)/i;
 exports.TCKN_KEY_PATTERN = /(tckn|tc_?no|identity|kimlik)/i;

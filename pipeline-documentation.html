@@ -1053,34 +1053,44 @@ graph TD
     style Security fill:#1a1a4a,color:#fff
 </div>
 
-<h4>buildAutoNegativeTestBlocks() — Negatif Test Üretim Motoru</h4>
-<div class="mermaid">
-flowchart TD
-    A["Request Body JSON"] --> B["Alan analizi:\nclassifyField() her key için"]
-    B --> C{"Format\nvalidasyon?"}
-    C -->|email| D["Geçersiz email testi"]
-    C -->|phone| E["Geçersiz telefon testi"]
-    C -->|tckn| F["Geçersiz TCKN testi"]
-    C -->|iban| G["Geçersiz IBAN testi"]
-    B --> H{"Checksum\ntesti?"}
-    H -->|iban| I["generateInvalidIban() → MOD-97 bozuk"]
-    H -->|tckn| J["generateInvalidTckn() → checksum bozuk"]
-    H -->|luhn| K["generateInvalidLuhn() → Luhn bozuk"]
-    H -->|vkn| L["generateInvalidVkn() → MOD-11 bozuk"]
-    B --> M{"Swagger\nconstraint?"}
-    M -->|maxLength| N["maxLength+10 karakter"]
-    M -->|minLength| O["minLength-1 karakter"]
-    M -->|"type: string"| P["Number gönder"]
-    M -->|"type: number"| Q["Boolean gönder"]
-    B --> R["Cross-field testleri"]
-    R --> S["validateCrossFields() sonuçlarından üret"]
-    T["URL + Headers"] --> U["Path traversal testleri"]
-    T --> V["Method guard testleri"]
-    T --> W["Invalid JWT testi"]
-    A --> X["Oversized payload\n(en uzun string alanı)"]
-    A --> Y["Malformed JSON\n(truncated body)"]
-    style A fill:#6f42c1,color:#fff
-</div>
+<h2>3. Negatif Test Üretim Motoru (14. Hafta İçin)</h2>
+  <div class="mermaid">
+    flowchart LR
+        subgraph Girdiler [Test Girdi Kaynakları]
+            A["Request Body (JSON)"]
+            T["URL + Headers"]
+        end
+        subgraph Global [Global Güvenlik & Hata Testleri]
+            X["Oversized Payload\n(3000 Karakter)"]
+            Y["Malformed JSON\n(Truncated Body)"]
+            U["Path Traversal\n(../../etc/passwd)"]
+            V["Method Guard\n(Yanlış HTTP Metodu)"]
+            W["Invalid JWT\n(Bozuk Token)"]
+        end
+        subgraph AlanBazli [Alan Analizi - classifyField]
+            B["Her Key İçin Analiz"]
+            C{"Format Validasyon"}
+            D["Geçersiz Format\n(Email, Phone, TCKN)"]
+            H{"Checksum Testi"}
+            I["Algoritma Kırma\n(MOD-97, Luhn, MOD-11)"]
+            M{"Swagger Constraint"}
+            N["Sınır Aşımı & Tip Hatası\n(min/maxLength, type)"]
+            R{"Cross-Field"}
+            S["Mantıksal Tutarsızlık\n(IBAN-Currency, Tarih)"]
+        end
+        A -->|Genel Body| X & Y
+        T --> U & V & W
+        A -->|Derinlemesine| B
+        B --> C & H & M & R
+        C --> D
+        H --> I
+        M --> N
+        R --> S
+        style A fill:#6f42c1,color:#fff,stroke:#fff,stroke-width:2px
+        style T fill:#6f42c1,color:#fff,stroke:#fff,stroke-width:2px
+        style Global fill:#1a1a2e,stroke:#e94560,stroke-width:2px,color:#fff
+        style AlanBazli fill:#16213e,stroke:#0f3460,stroke-width:2px,color:#fff
+  </div>
 
 <h4>Negatif Test Emoji Sistemi</h4>
 <table>

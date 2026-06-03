@@ -254,7 +254,7 @@ export function detectCardNetwork(value: unknown): CardNetwork {
 	// Troy: 979200-979299 (6-digit BIN)
 	if (bin6 >= 979200 && bin6 <= 979299) return 'troy'
 	// Troy: 65 prefix within specific ranges
-	if (bin4 >= 9792 && bin4 <= 9792) return 'troy'
+	if (bin4 >= 9792 && bin4 <= 9799) return 'troy'
 
 	// Visa: starts with 4
 	if (raw[0] === '4') return 'visa'
@@ -384,7 +384,7 @@ export function validateIsoDate(value: unknown): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Amount — Numeric string, max 2 decimals, positive
+// Amount — Numeric string, up to 4 decimal places (supports exchange rates)
 // ---------------------------------------------------------------------------
 
 const AMOUNT_REGEX = /^-?\d+(\.\d{1,4})?$/
@@ -1077,8 +1077,8 @@ export function buildRuntimeValidatorHelpers(): string[] {
 		'  static validateTckn(value: string): boolean {',
 		'    if (value.length !== 11 || !/^\\d{11}$/.test(value) || value[0] === "0") return false;',
 		'    const d = value.split("").map(Number);',
-		'    const sumOdd = d[0] + d[2] + d[4] + d[6] + d[8];',
-		'    const sumEven = d[1] + d[3] + d[5] + d[7];',
+		'    const sumOdd = d[0]! + d[2]! + d[4]! + d[6]! + d[8]!;',
+		'    const sumEven = d[1]! + d[3]! + d[5]! + d[7]!;',
 		'    const d10 = ((sumOdd * 7 - sumEven) % 10 + 10) % 10;',
 		'    if (d[9] !== d10) return false;',
 		'    const sumFirst10 = d.slice(0, 10).reduce((a: number, b: number) => a + b, 0);',
@@ -1104,7 +1104,7 @@ export function buildRuntimeValidatorHelpers(): string[] {
 		'    const d = value.split("").map(Number);',
 		'    let sum = 0;',
 		'    for (let i = 0; i < 9; i++) {',
-		'      const tmp = (d[i] + (9 - i)) % 10;',
+		'      const tmp = (d[i]! + (9 - i)) % 10;',
 		'      const pow = Math.pow(2, 9 - i) % 9 || 9;',
 		'      sum += (tmp * pow) % 9;',
 		'    }',
@@ -1129,8 +1129,8 @@ export function buildRuntimeValidatorHelpers(): string[] {
 		'  static generateInvalidTckn(): string {',
 		'    const d = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));',
 		'    if (d[0] === 0) d[0] = 1;',
-		'    const sumOdd = d[0] + d[2] + d[4] + d[6] + d[8];',
-		'    const sumEven = d[1] + d[3] + d[5] + d[7];',
+		'    const sumOdd = d[0]! + d[2]! + d[4]! + d[6]! + d[8]!;',
+		'    const sumEven = d[1]! + d[3]! + d[5]! + d[7]!;',
 		'    const correct10 = ((sumOdd * 7 - sumEven) % 10 + 10) % 10;',
 		'    const broken10 = (correct10 + 1) % 10;',
 		'    const sum10 = d.reduce((a: number, b: number) => a + b, 0) + broken10;',
@@ -1143,7 +1143,7 @@ export function buildRuntimeValidatorHelpers(): string[] {
 		'    for (let i = 4; i < 15; i++) d.push(Math.floor(Math.random() * 10));',
 		'    let sum = 0, alt = true;',
 		'    for (let i = d.length - 1; i >= 0; i--) {',
-		'      let n = d[i]; if (alt) { n *= 2; if (n > 9) n -= 9; }',
+		'      let n = d[i]!; if (alt) { n *= 2; if (n > 9) n -= 9; }',
 		'      sum += n; alt = !alt;',
 		'    }',
 		'    d.push(((10 - (sum % 10)) % 10 + 1) % 10);',
@@ -1156,7 +1156,7 @@ export function buildRuntimeValidatorHelpers(): string[] {
 		'    if (d[0] === 0) d[0] = Math.floor(Math.random() * 9) + 1;',
 		'    let sum = 0;',
 		'    for (let i = 0; i < 9; i++) {',
-		'      const tmp = (d[i] + (9 - i)) % 10;',
+		'      const tmp = (d[i]! + (9 - i)) % 10;',
 		'      const pow = Math.pow(2, 9 - i) % 9 || 9;',
 		'      sum += (tmp * pow) % 9;',
 		'    }',

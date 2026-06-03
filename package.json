@@ -7,14 +7,17 @@
     "test:ui": "playwright test --ui",
     "test:headed": "playwright test --headed",
     "test:debug": "playwright test --debug",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "generate-tests": "node e2e-generator/dist/index.js"
   },
   "devDependencies": {
     "@faker-js/faker": "^9.0.3",
     "@playwright/test": "^1.60.0",
     "@types/node": "^22.19.19",
+    "dotenv": "^16.4.5",
     "playwright-bdd": "^6.6.0",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "zod": "^4.4.3"
   }
 }

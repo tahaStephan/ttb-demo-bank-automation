@@ -1,6 +1,6 @@
 export const appConfig = {
-  APP_URL: process.env.PLAYWRIGHT_BASE_URL || process.env.BASE_URL || 'http://localhost:3000',
-  TEST_BASE_URL: process.env.TEST_BASE_URL || process.env.BASE_URL || 'http://localhost:3000',
+  APP_URL: process.env.PLAYWRIGHT_BASE_URL || process.env.BASE_URL || 'http://localhost:5173',
+  TEST_BASE_URL: process.env.TEST_BASE_URL || process.env.BASE_URL || 'http://localhost:5173',
   CAPTURE: {
     TEMP_DIR: 'postman-temp',
     EXCLUDES: [
