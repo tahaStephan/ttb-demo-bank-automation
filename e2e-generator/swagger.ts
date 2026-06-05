@@ -1,3 +1,7 @@
+// Ferrari'nin orijinal motor parçaları: Tip güvenliği tanımları 🚀
+export type SwaggerNode = Record<string, unknown>;
+export type SwaggerData = Record<string, unknown>;
+
 export interface NormalizedSwaggerSchema {
 	type?: string
 	minLength?: number
@@ -56,22 +60,23 @@ export function resolveJsonPointerValue(rootObject: unknown, pointer: unknown): 
 	let cursor: any = rootObject as any
 	for (const part of parts) {
 		if (!cursor || typeof cursor !== 'object') return null
+		if (!Object.prototype.hasOwnProperty.call(cursor, part)) return null
 		cursor = cursor[part]
 	}
 
 	return cursor ?? null
 }
 
-export function mergeSwaggerSchemas(baseSchema: unknown, extraSchema: unknown): any {
-	const base = (baseSchema && typeof baseSchema === 'object' && !Array.isArray(baseSchema)) ? baseSchema as any : {}
-	const extra = (extraSchema && typeof extraSchema === 'object' && !Array.isArray(extraSchema)) ? extraSchema as any : {}
-	const merged: any = { ...base, ...extra }
+export function mergeSwaggerSchemas(baseSchema: unknown, extraSchema: unknown): SwaggerNode | null {
+	const base = (baseSchema && typeof baseSchema === 'object' && !Array.isArray(baseSchema)) ? baseSchema as SwaggerNode : {}
+	const extra = (extraSchema && typeof extraSchema === 'object' && !Array.isArray(extraSchema)) ? extraSchema as SwaggerNode : {}
+	const merged: SwaggerNode = { ...base, ...extra }
 
-	const baseProperties = (base.properties && typeof base.properties === 'object' && !Array.isArray(base.properties)) ? base.properties : {}
-	const extraProperties = (extra.properties && typeof extra.properties === 'object' && !Array.isArray(extra.properties)) ? extra.properties : {}
+	const baseProperties = (base.properties && typeof base.properties === 'object' && !Array.isArray(base.properties)) ? base.properties as Record<string, unknown> : {}
+	const extraProperties = (extra.properties && typeof extra.properties === 'object' && !Array.isArray(extra.properties)) ? extra.properties as Record<string, unknown> : {}
 	const propertyKeys = Array.from(new Set([...Object.keys(baseProperties), ...Object.keys(extraProperties)]))
 	if (propertyKeys.length > 0) {
-		const mergedProperties: Record<string, any> = {}
+		const mergedProperties: Record<string, unknown> = {}
 		for (const key of propertyKeys) {
 			mergedProperties[key] = mergeSwaggerSchemas(baseProperties[key], extraProperties[key])
 		}
@@ -92,59 +97,82 @@ export function mergeSwaggerSchemas(baseSchema: unknown, extraSchema: unknown): 
 	return merged
 }
 
-export function resolveSwaggerSchemaNode(schemaNode: any, swaggerData: any, seenRefs = new Set<string>()): any {
-	if (!schemaNode || typeof schemaNode !== 'object' || Array.isArray(schemaNode)) {
-		return null
-	}
+const resolvedSchemasCache = new Map<string, SwaggerNode | null>()
 
-	if (typeof schemaNode.$ref === 'string') {
-		const ref = schemaNode.$ref
+export function resolveSwaggerSchemaNode(
+	schemaNode: unknown, 
+	swaggerData: SwaggerData, 
+	seenRefs = new Set<string>()
+): SwaggerNode | null {
+	// Type Guard: schemaNode bir obje değilse derinliğe inmeye gerek yok, dön null'ı!
+	if (!schemaNode || typeof schemaNode !== 'object' || Array.isArray(schemaNode)) {
+		return null;
+	}
+	
+	// TS'in objeyi tanıması için cast et
+	const node = schemaNode as SwaggerNode;
+
+	if (typeof node.$ref === 'string') {
+		const ref = node.$ref
 		if (!ref.startsWith('#/')) return null
-		if (seenRefs.has(ref)) return null
+		if (seenRefs.has(ref)) {
+			// Dairesel referans yakalandı! Sonsuz döngüyü kır.
+			return null;
+		}
+
+		if (resolvedSchemasCache.has(ref)) {
+			// Diamond Pattern Kurtarıcısı: Daha önce çözülmüş devasa şemayı direkt önbellekten getir!
+			return resolvedSchemasCache.get(ref) ?? null;
+		}
 
 		const refValue = resolveJsonPointerValue(swaggerData, ref.slice(2))
 		if (!refValue) return null
 
 		seenRefs.add(ref)
 		const resolvedRef = resolveSwaggerSchemaNode(refValue, swaggerData, seenRefs)
-		seenRefs.delete(ref)
+		seenRefs.delete(ref) // Bu sadece aktif dairesel döngü takibi için silinebilir (Call stack zinciri)
 
-		const inlineSchema = { ...schemaNode }
+		// Tamamen çözülmüş temiz şemayı cache'e at ki bir sonraki dallanmada O(1) hızında gelsin!
+		if (resolvedRef) {
+			resolvedSchemasCache.set(ref, resolvedRef);
+		}
+
+		const inlineSchema = { ...node }
 		delete inlineSchema.$ref
 		return mergeSwaggerSchemas(resolvedRef, inlineSchema)
 	}
 
-	if (Array.isArray(schemaNode.allOf) && schemaNode.allOf.length > 0) {
-		let mergedAllOf: any = {}
-		for (const allOfEntry of schemaNode.allOf) {
+	if (Array.isArray(node.allOf) && node.allOf.length > 0) {
+		let mergedAllOf: SwaggerNode | null = {}
+		for (const allOfEntry of node.allOf) {
 			mergedAllOf = mergeSwaggerSchemas(mergedAllOf, resolveSwaggerSchemaNode(allOfEntry, swaggerData, seenRefs))
 		}
-		const inlineSchema = { ...schemaNode }
+		const inlineSchema = { ...node }
 		delete inlineSchema.allOf
 		return mergeSwaggerSchemas(mergedAllOf, inlineSchema)
 	}
 
-	const unionEntries = Array.isArray(schemaNode.oneOf)
-		? schemaNode.oneOf
-		: Array.isArray(schemaNode.anyOf)
-			? schemaNode.anyOf
+	const unionEntries = Array.isArray(node.oneOf)
+		? node.oneOf
+		: Array.isArray(node.anyOf)
+			? node.anyOf
 			: []
 
 	if (unionEntries.length > 0) {
 		const firstResolvedUnion = unionEntries
-			.map((entry: any) => resolveSwaggerSchemaNode(entry, swaggerData, seenRefs))
+			.map((entry: unknown) => resolveSwaggerSchemaNode(entry, swaggerData, seenRefs))
 			.find(Boolean)
-		const inlineSchema = { ...schemaNode }
+		const inlineSchema = { ...node }
 		delete inlineSchema.oneOf
 		delete inlineSchema.anyOf
 		return mergeSwaggerSchemas(firstResolvedUnion, inlineSchema)
 	}
 
-	return schemaNode
+	return node
 }
 
 export function normalizeSwaggerSchemaNode(schemaNode: unknown, swaggerData: unknown, seenRefs = new Set<string>()): NormalizedSwaggerSchema | null {
-	const resolvedSchema = resolveSwaggerSchemaNode(schemaNode, swaggerData, seenRefs)
+	const resolvedSchema = resolveSwaggerSchemaNode(schemaNode, swaggerData as SwaggerData, seenRefs)
 	if (!resolvedSchema || typeof resolvedSchema !== 'object' || Array.isArray(resolvedSchema)) {
 		return null
 	}
@@ -155,20 +183,20 @@ export function normalizeSwaggerSchemaNode(schemaNode: unknown, swaggerData: unk
 		normalized.type = resolvedSchema.type.toLowerCase()
 	}
 
-	if (Number.isInteger(resolvedSchema.minLength) && resolvedSchema.minLength >= 0) {
-		normalized.minLength = resolvedSchema.minLength
+	if (Number.isInteger(resolvedSchema.minLength) && (resolvedSchema.minLength as number) >= 0) {
+		normalized.minLength = resolvedSchema.minLength as number
 	}
 
-	if (Number.isInteger(resolvedSchema.maxLength) && resolvedSchema.maxLength >= 0) {
-		normalized.maxLength = resolvedSchema.maxLength
+	if (Number.isInteger(resolvedSchema.maxLength) && (resolvedSchema.maxLength as number) >= 0) {
+		normalized.maxLength = resolvedSchema.maxLength as number
 	}
 
 	if (typeof resolvedSchema.minimum === 'number' && Number.isFinite(resolvedSchema.minimum)) {
-		normalized.minimum = resolvedSchema.minimum
+		normalized.minimum = resolvedSchema.minimum as number
 	}
 
 	if (typeof resolvedSchema.maximum === 'number' && Number.isFinite(resolvedSchema.maximum)) {
-		normalized.maximum = resolvedSchema.maximum
+		normalized.maximum = resolvedSchema.maximum as number
 	}
 
 	if (typeof resolvedSchema.format === 'string' && resolvedSchema.format.trim()) {
@@ -191,7 +219,7 @@ export function normalizeSwaggerSchemaNode(schemaNode: unknown, swaggerData: unk
 
 	if (resolvedSchema.properties && typeof resolvedSchema.properties === 'object' && !Array.isArray(resolvedSchema.properties)) {
 		const normalizedProperties: Record<string, NormalizedSwaggerSchema> = {}
-		for (const [key, value] of Object.entries(resolvedSchema.properties)) {
+		for (const [key, value] of Object.entries(resolvedSchema.properties as Record<string, unknown>)) {
 			const normalizedChild = normalizeSwaggerSchemaNode(value, swaggerData, seenRefs)
 			if (!normalizedChild) continue
 			normalizedProperties[key] = normalizedChild
@@ -545,6 +573,22 @@ export function buildZodValidationBlockFromItem(item: any, method = '', url = ''
 	}
 
 	const swaggerSchemas = getSwaggerSchemasForRequest(swaggerConstraintsLookup, method, url)
-	const swaggerSchema = swaggerSchemas?.responseSchema ?? swaggerSchemas?.requestSchema ?? null
+	let swaggerSchema = swaggerSchemas?.responseSchema ?? null
+	
+	if (!swaggerSchema && swaggerSchemas?.requestSchema) {
+		const reqSchema = swaggerSchemas.requestSchema as any
+		const sampleKeys = sampleResponse && typeof sampleResponse === 'object' && !Array.isArray(sampleResponse)
+			? Object.keys(sampleResponse as Record<string, unknown>)
+			: []
+		
+		if (sampleKeys.length > 0) {
+			const schemaProps = reqSchema.properties || {}
+			const matchCount = sampleKeys.filter(k => schemaProps[k]).length
+			if ((matchCount / sampleKeys.length) >= 0.5) {
+				swaggerSchema = reqSchema
+			}
+		}
+	}
+
 	return injectZodValidation(sampleResponse, swaggerSchema)
 }

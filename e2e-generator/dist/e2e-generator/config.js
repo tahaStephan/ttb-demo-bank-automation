@@ -29,23 +29,25 @@ exports.SQLI_FUZZ_PAYLOADS = [
 exports.XSS_FUZZ_PAYLOAD = exports.XSS_FUZZ_PAYLOADS[0];
 exports.SQLI_FUZZ_PAYLOAD = exports.SQLI_FUZZ_PAYLOADS[0];
 function pickFuzzPayload(payloads) {
+    if (payloads.length === 0)
+        return '';
     return payloads[Math.floor(Math.random() * payloads.length)];
 }
 exports.TEST_DATA_CONFIG = {
     phonePrefix: process.env.PHONE_COUNTRY_PREFIX || '+90',
-    phoneDigits: Number.parseInt(process.env.PHONE_DIGIT_COUNT ?? '', 10) || 10,
-    guestCountMin: Number.parseInt(process.env.GUEST_COUNT_MIN ?? '', 10) || 1,
-    guestCountMax: Number.parseInt(process.env.GUEST_COUNT_MAX ?? '', 10) || 8,
-    reservationStartOffset: Number.parseInt(process.env.RESERVATION_START_OFFSET_DAYS ?? '', 10) || 60,
-    reservationEndOffset: Number.parseInt(process.env.RESERVATION_END_OFFSET_DAYS ?? '', 10) || 65,
-    seedStartOffset: Number.parseInt(process.env.SEED_START_OFFSET_DAYS ?? '', 10) || 30,
-    seedEndOffset: Number.parseInt(process.env.SEED_END_OFFSET_DAYS ?? '', 10) || 31,
-    fakeDateFutureMin: Number.parseInt(process.env.FAKER_DATE_FUTURE_MIN_DAYS ?? '', 10) || 30,
-    fakeDateFutureMax: Number.parseInt(process.env.FAKER_DATE_FUTURE_MAX_DAYS ?? '', 10) || 60,
-    fakeDatePastMin: Number.parseInt(process.env.FAKER_DATE_PAST_MIN_DAYS ?? '', 10) || 1,
-    fakeDatePastMax: Number.parseInt(process.env.FAKER_DATE_PAST_MAX_DAYS ?? '', 10) || 15,
-    fakerNumberMin: Number.parseInt(process.env.FAKER_NUMBER_MIN ?? '', 10) || 1,
-    fakerNumberMax: Number.parseInt(process.env.FAKER_NUMBER_MAX ?? '', 10) || 1000,
+    phoneDigits: (() => { const v = Number.parseInt(process.env.PHONE_DIGIT_COUNT ?? '', 10); return Number.isNaN(v) ? 10 : v; })(),
+    guestCountMin: (() => { const v = Number.parseInt(process.env.GUEST_COUNT_MIN ?? '', 10); return Number.isNaN(v) ? 1 : v; })(),
+    guestCountMax: (() => { const v = Number.parseInt(process.env.GUEST_COUNT_MAX ?? '', 10); return Number.isNaN(v) ? 8 : v; })(),
+    reservationStartOffset: (() => { const v = Number.parseInt(process.env.RESERVATION_START_OFFSET_DAYS ?? '', 10); return Number.isNaN(v) ? 60 : v; })(),
+    reservationEndOffset: (() => { const v = Number.parseInt(process.env.RESERVATION_END_OFFSET_DAYS ?? '', 10); return Number.isNaN(v) ? 65 : v; })(),
+    seedStartOffset: (() => { const v = Number.parseInt(process.env.SEED_START_OFFSET_DAYS ?? '', 10); return Number.isNaN(v) ? 30 : v; })(),
+    seedEndOffset: (() => { const v = Number.parseInt(process.env.SEED_END_OFFSET_DAYS ?? '', 10); return Number.isNaN(v) ? 31 : v; })(),
+    fakeDateFutureMin: (() => { const v = Number.parseInt(process.env.FAKER_DATE_FUTURE_MIN_DAYS ?? '', 10); return Number.isNaN(v) ? 30 : v; })(),
+    fakeDateFutureMax: (() => { const v = Number.parseInt(process.env.FAKER_DATE_FUTURE_MAX_DAYS ?? '', 10); return Number.isNaN(v) ? 60 : v; })(),
+    fakeDatePastMin: (() => { const v = Number.parseInt(process.env.FAKER_DATE_PAST_MIN_DAYS ?? '', 10); return Number.isNaN(v) ? 1 : v; })(),
+    fakeDatePastMax: (() => { const v = Number.parseInt(process.env.FAKER_DATE_PAST_MAX_DAYS ?? '', 10); return Number.isNaN(v) ? 15 : v; })(),
+    fakerNumberMin: (() => { const v = Number.parseInt(process.env.FAKER_NUMBER_MIN ?? '', 10); return Number.isNaN(v) ? 1 : v; })(),
+    fakerNumberMax: (() => { const v = Number.parseInt(process.env.FAKER_NUMBER_MAX ?? '', 10); return Number.isNaN(v) ? 1000 : v; })(),
     reservationEndpointCandidates: (process.env.RESERVATION_ENDPOINT_CANDIDATES
         || '/api/admin/reservations,/api/reservations,/api/my-reservations')
         .split(',')
@@ -64,12 +66,12 @@ exports.TEST_DATA_CONFIG = {
         .filter(Boolean),
     ibanCountryCode: process.env.IBAN_COUNTRY_CODE || 'TR',
     ibanBankCode: process.env.IBAN_BANK_CODE || '00062',
-    fakerAmountMin: Number.parseFloat(process.env.FAKER_AMOUNT_MIN ?? '') || 10,
-    fakerAmountMax: Number.parseFloat(process.env.FAKER_AMOUNT_MAX ?? '') || 500000,
+    fakerAmountMin: (() => { const v = Number.parseFloat(process.env.FAKER_AMOUNT_MIN ?? ''); return Number.isNaN(v) ? 10 : v; })(),
+    fakerAmountMax: (() => { const v = Number.parseFloat(process.env.FAKER_AMOUNT_MAX ?? ''); return Number.isNaN(v) ? 500000 : v; })(),
     oversizedPayloadSize: Number.parseInt(process.env.OVERSIZED_PAYLOAD_SIZE ?? '', 10) || 3000,
     dummyCredentials: {
-        username: process.env.TEST_USERNAME,
-        password: process.env.TEST_PASSWORD,
+        username: process.env.TEST_USERNAME || 'dummy_user',
+        password: process.env.TEST_PASSWORD || 'dummy_pass',
     },
 };
 exports.STATUS_CODES = {
@@ -308,7 +310,7 @@ function normalizeItemHints(rawHints) {
     return normalized;
 }
 function parseItemHints(item) {
-    const desc = String(item?.description ?? item?.request?.description ?? '');
+    const desc = String(item?.description || item?.request?.description || '');
     const payload = extractHintsPayload(desc);
     if (!payload)
         return {};
@@ -373,7 +375,7 @@ exports.FAKER_COUNTRY_PATTERN = /(country|nation|ulke|pais|pays|land|paese)/i;
 exports.FAKER_ADDRESS_PATTERN = /(address|street|location|zip|postal|adres|cadde|sokak|direccion|adresse|strasse|indirizzo|endereco)/i;
 exports.FAKER_PHONE_PATTERN = /(phone|mobile|cell|tel|contact_?no|telefon|cep|gsm|phone_?number|phone_?no|msisdn)/i;
 exports.FAKER_COMPANY_PATTERN = /(company|org|business|employer|sirket|firma|empresa|societe|unternehmen|azienda|empresa)/i;
-exports.FAKER_UUID_PATTERN = /(uuid|guid|id|token)/i;
+exports.FAKER_UUID_PATTERN = /(uuid|guid|\bid\b|token)/i;
 exports.FAKER_IP_PATTERN = /(ip_?address|client_?ip|ip_?addr|remote_?addr|source_?ip)/i;
 exports.FAKER_TCKN_PATTERN = /(tckn|tc_?no|identity|kimlik|national_?id|id_?number|cin_?no|tc_?kimlik|citizen_?id|personal_?id|id_?no|nufus_?cuzdani|bireysel_?id|individual_?id)/i;
 exports.FAKER_SWIFT_BIC_PATTERN = /(swift|bic|swift_?bic|bic_?code|swift_?code|correspondent_?bank|muhabir_?banka|intermediary_?bank|routing_?code)/i;

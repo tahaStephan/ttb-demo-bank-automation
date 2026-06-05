@@ -76,19 +76,29 @@ function toImportSpecifier(fromFilePath, toFilePath) {
     return normalized.replace(/\.ts$/i, '');
 }
 function sanitizeFileSegment(name) {
-    return String(name ?? 'unnamed')
+    let generatedName = String(name ?? 'unnamed')
         .trim()
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '') || 'unnamed';
+    // [EDGE-01 FIX] Eğer üretilen isim rakamla başlıyorsa başına alt tire koyarak geçersiz JS identifier hatasını önle!
+    if (/^\d/.test(generatedName)) {
+        generatedName = `_${generatedName}`;
+    }
+    return generatedName;
 }
 function toEnvName(variableName) {
-    return String(variableName ?? '')
+    let generatedName = String(variableName ?? '')
         .trim()
         .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
         .replace(/[^a-zA-Z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '')
         .toUpperCase();
+    // [EDGE-01 FIX] Eğer üretilen isim rakamla başlıyorsa başına alt tire koyarak geçersiz JS identifier hatasını önle!
+    if (/^\d/.test(generatedName)) {
+        generatedName = `_${generatedName}`;
+    }
+    return generatedName;
 }
 function toTestEnvName(variableName) {
     const envName = toEnvName(variableName);
@@ -110,8 +120,11 @@ function escapeTemplateStatic(value) {
         .replace(/`/g, '\\`')
         .replace(/\$\{/g, '\\${');
 }
-const SAFE_POSTMAN_VAR_NAME = /^[A-Za-z][A-Za-z0-9_.:-]*$/;
+const SAFE_IDENTIFIER = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/;
 function postmanVarsToTemplate(value, runtimeVarsName = 'requestVars') {
+    if (!SAFE_IDENTIFIER.test(runtimeVarsName)) {
+        throw new Error(`[GUVENLIK HATASI] Gecersiz runtimeVarsName: "${runtimeVarsName}"`);
+    }
     const input = String(value ?? '');
     const regex = /\{\{\s*([^}]+?)\s*\}\}/g;
     let output = '';
@@ -120,13 +133,6 @@ function postmanVarsToTemplate(value, runtimeVarsName = 'requestVars') {
         const start = match.index ?? 0;
         const full = match[0];
         const rawName = String(match[1] ?? '').trim();
-        if (!SAFE_POSTMAN_VAR_NAME.test(rawName)) {
-            console.warn(`[GUVENLIK UYARISI] Guvensiz Postman degisken adi reddedildi: "${rawName}" - atlandi`);
-            output += escapeTemplateStatic(input.slice(lastIndex, start));
-            output += "''";
-            lastIndex = start + full.length;
-            continue;
-        }
         const envName = resolveTemplateEnvName(rawName);
         const fallbackEnvName = toEnvName(rawName);
         const rawLower = rawName.toLowerCase();
@@ -224,7 +230,8 @@ function getUrlString(url) {
             const key = String(entry.key ?? '').trim();
             if (!key)
                 continue;
-            const val = String(entry.value ?? '');
+            // [EDGE-02 FIX] Özel karakterler URL'yi bozmasın diye encode et! 🛡️
+            const val = encodeURIComponent(String(entry.value ?? ''));
             pairs.push(`${key}=${val}`);
         }
         if (pairs.length > 0) {
@@ -576,7 +583,7 @@ function isMissingOrPlaceholder(value) {
 function isKnownDummyUuid(value) {
     const normalized = String(value ?? '').trim().toLowerCase();
     if (!normalized)
-        return true;
+        return false;
     return config_1.KNOWN_DUMMY_UUIDS.has(normalized);
 }
 function isStaticFixtureValue(_rawKeyOrEnvName, value) {

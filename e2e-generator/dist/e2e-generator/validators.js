@@ -300,9 +300,19 @@ function validateIsoDate(value) {
     const raw = String(value ?? '').trim();
     if (!ISO_DATE_REGEX.test(raw))
         return false;
-    // Validate actual date validity (e.g., Feb 30 should fail)
     const d = new Date(raw);
-    return !Number.isNaN(d.getTime());
+    if (Number.isNaN(d.getTime()))
+        return false;
+    // Regex zaten geçerli formatı garanti ediyor (YYYY-MM-DD)
+    const parts = raw.split('T')[0].split('-');
+    const year = Number.parseInt(parts[0], 10);
+    const month = Number.parseInt(parts[1], 10) - 1; // JS'de aylar 0-11 arası
+    const day = Number.parseInt(parts[2], 10);
+    // UTC veya yerel zaman taşmasını kontrol et
+    // Hem UTC hem Yerel zaman eşleşmiyorsa kesinlikle taşma vardır (Örn: 2024-02-31)
+    const matchesUTC = d.getUTCFullYear() === year && d.getUTCMonth() === month && d.getUTCDate() === day;
+    const matchesLocal = d.getFullYear() === year && d.getMonth() === month && d.getDate() === day;
+    return matchesUTC || matchesLocal;
 }
 // ---------------------------------------------------------------------------
 // Amount — Numeric string, up to 4 decimal places (supports exchange rates)

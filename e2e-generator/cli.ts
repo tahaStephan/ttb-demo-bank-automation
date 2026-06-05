@@ -502,29 +502,27 @@ export async function maybeBootstrapAdminAuth(options: {
 	const passwordEnvKey = toTestEnvName(credentialShape.passwordKey) || 'TEST_AUTH_PASSWORD'
 	const loginPathEnvKey = loginPathVariable?.envName || 'TEST_AUTH_LOGIN_PATH'
 
-	const existingToken = decodeEnvValue(
-		envMap.get(tokenEnvKey)
-		?? findEnvValueByPattern(envMap, /(TOKEN|JWT|BEARER)/i)
-		?? '',
-	)
-	const existingResourceId = decodeEnvValue(
-		envMap.get(resourceIdEnvKey)
-		?? findEnvValueByPattern(envMap, /(^|_)ID$/i)
-		?? '',
-	)
+	const rawToken = envMap.get(tokenEnvKey)
+	const existingToken = rawToken
+		? decodeEnvValue(rawToken)
+		: (findEnvValueByPattern(envMap, /(TOKEN|JWT|BEARER)/i) ?? '')
+	
+	const rawResourceId = envMap.get(resourceIdEnvKey)
+	const existingResourceId = rawResourceId
+		? decodeEnvValue(rawResourceId)
+		: (findEnvValueByPattern(envMap, /(^|_)ID$/i) ?? '')
 	const identifierLabel = `Auth identifier (${credentialShape.identifierKey})`
 	const passwordLabel = `Auth password (${credentialShape.passwordKey})`
 
-	const existingIdentifier = decodeEnvValue(
-		envMap.get(identifierEnvKey)
-		?? findEnvValueByPattern(envMap, /(EMAIL|USERNAME|IDENTIFIER|LOGIN)/i)
-		?? '',
-	)
-	const existingPassword = decodeEnvValue(
-		envMap.get(passwordEnvKey)
-		?? findEnvValueByPattern(envMap, /(PASSWORD|PASS|PWD|SIFRE|ŞIFRE)/i)
-		?? '',
-	)
+	const rawIdentifier = envMap.get(identifierEnvKey)
+	const existingIdentifier = rawIdentifier
+		? decodeEnvValue(rawIdentifier)
+		: (findEnvValueByPattern(envMap, /(EMAIL|USERNAME|IDENTIFIER|LOGIN)/i) ?? '')
+
+	const rawPassword = envMap.get(passwordEnvKey)
+	const existingPassword = rawPassword
+		? decodeEnvValue(rawPassword)
+		: (findEnvValueByPattern(envMap, /(PASSWORD|PASS|PWD|SIFRE|ŞIFRE)/i) ?? '')
 
 	const baseUrlDefault = decodeEnvValue(
 		envMap.get('BASE_URL')

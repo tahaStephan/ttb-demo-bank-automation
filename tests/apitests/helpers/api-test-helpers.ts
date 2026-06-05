@@ -343,7 +343,9 @@ export class DataHelpers {
     const baseUrl = this.readFirstEnv(baseUrlEnvKeys);
     const adminToken = this.readFirstEnv(adminTokenEnvKeys);
 
-    if (!baseUrl || !adminToken) {
+    const activeToken = process.env.TEST_AUTH_TOKEN || process.env.AUTH_TOKEN || adminToken;
+
+    if (!baseUrl || !activeToken) {
       return currentReservationId || null;
     }
 
@@ -356,7 +358,7 @@ export class DataHelpers {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${adminToken}`,
+            "Authorization": `Bearer ${activeToken}`,
           },
         });
 
@@ -388,7 +390,7 @@ export class DataHelpers {
 
       const generatedPhone = `+90${String(Date.now()).slice(-10)}`;
       const payload = {
-        fullName: `Virgie ${faker.person.lastName()} E2E`,
+        fullName: `Elton ${faker.person.lastName()} E2E`,
         phone: generatedPhone,
         startDate: this.getFutureDateString(30),
         endDate: this.getFutureDateString(31),
@@ -399,6 +401,7 @@ export class DataHelpers {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            "Authorization": `Bearer ${activeToken}`,
           },
           data: JSON.stringify(payload),
         });

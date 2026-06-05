@@ -14,7 +14,6 @@
   "include": [
     "e2e-generator/**/*.ts",
     "playwright-capture/**/*.ts",
-    "playwright.config.ts",
     "tests/**/*.ts"
   ],
   "exclude": ["node_modules", "dist"]

@@ -441,20 +441,24 @@ async function maybeBootstrapAdminAuth(options) {
     const identifierEnvKey = (0, parser_1.toTestEnvName)(credentialShape.identifierKey) || 'TEST_AUTH_IDENTIFIER';
     const passwordEnvKey = (0, parser_1.toTestEnvName)(credentialShape.passwordKey) || 'TEST_AUTH_PASSWORD';
     const loginPathEnvKey = loginPathVariable?.envName || 'TEST_AUTH_LOGIN_PATH';
-    const existingToken = (0, parser_1.decodeEnvValue)(envMap.get(tokenEnvKey)
-        ?? findEnvValueByPattern(envMap, /(TOKEN|JWT|BEARER)/i)
-        ?? '');
-    const existingResourceId = (0, parser_1.decodeEnvValue)(envMap.get(resourceIdEnvKey)
-        ?? findEnvValueByPattern(envMap, /(^|_)ID$/i)
-        ?? '');
+    const rawToken = envMap.get(tokenEnvKey);
+    const existingToken = rawToken
+        ? (0, parser_1.decodeEnvValue)(rawToken)
+        : (findEnvValueByPattern(envMap, /(TOKEN|JWT|BEARER)/i) ?? '');
+    const rawResourceId = envMap.get(resourceIdEnvKey);
+    const existingResourceId = rawResourceId
+        ? (0, parser_1.decodeEnvValue)(rawResourceId)
+        : (findEnvValueByPattern(envMap, /(^|_)ID$/i) ?? '');
     const identifierLabel = `Auth identifier (${credentialShape.identifierKey})`;
     const passwordLabel = `Auth password (${credentialShape.passwordKey})`;
-    const existingIdentifier = (0, parser_1.decodeEnvValue)(envMap.get(identifierEnvKey)
-        ?? findEnvValueByPattern(envMap, /(EMAIL|USERNAME|IDENTIFIER|LOGIN)/i)
-        ?? '');
-    const existingPassword = (0, parser_1.decodeEnvValue)(envMap.get(passwordEnvKey)
-        ?? findEnvValueByPattern(envMap, /(PASSWORD|PASS|PWD|SIFRE|ŞIFRE)/i)
-        ?? '');
+    const rawIdentifier = envMap.get(identifierEnvKey);
+    const existingIdentifier = rawIdentifier
+        ? (0, parser_1.decodeEnvValue)(rawIdentifier)
+        : (findEnvValueByPattern(envMap, /(EMAIL|USERNAME|IDENTIFIER|LOGIN)/i) ?? '');
+    const rawPassword = envMap.get(passwordEnvKey);
+    const existingPassword = rawPassword
+        ? (0, parser_1.decodeEnvValue)(rawPassword)
+        : (findEnvValueByPattern(envMap, /(PASSWORD|PASS|PWD|SIFRE|ŞIFRE)/i) ?? '');
     const baseUrlDefault = (0, parser_1.decodeEnvValue)(envMap.get('BASE_URL')
         ?? envMap.get('PLAYWRIGHT_BASE_URL')
         ?? envMap.get(baseUrlVariable?.envName ?? '')

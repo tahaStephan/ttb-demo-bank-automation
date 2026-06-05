@@ -13,6 +13,8 @@ exports.appConfig = {
         ],
         MAX_BODY_BYTES: 512 * 1024,
         PENDING_TIMEOUT_MS: 5_000,
+        CAPTURE_FAILED_REQUESTS: true,
+        RESOURCE_TYPES: ['fetch', 'xhr'],
         STRIP_HEADERS: ['cookie', 'set-cookie'],
         EXTERNAL_SERVICES: [],
         RESOURCE_ID_KEY: 'RESOURCE_ID',

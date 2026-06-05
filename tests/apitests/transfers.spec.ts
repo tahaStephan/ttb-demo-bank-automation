@@ -3,8 +3,8 @@ import { faker } from '@faker-js/faker';
 import { z } from 'zod';
 import { DataHelpers, EnvHelpers, ResponseValidator, FieldValidators } from "./helpers/api-test-helpers";
 
-const requiredEnv = ["ACCOUNT_ID","DATE","TEST_AUTH_TOKEN","TEST_BASE_URL","VALUE"] as const;
-const requiredEnvCore = ["DATE","TEST_AUTH_TOKEN","TEST_BASE_URL","VALUE"] as const;
+const requiredEnv = ["ACCOUNT_ID","DATE","TEST_VALUE"] as const;
+const requiredEnvCore = ["DATE","TEST_VALUE"] as const;
 const entityIdEnvKeys = ["ACCOUNT_ID","TEST_200_ID_TO_MANAGE","200_ID_TO_MANAGE","TEST_200_ID","200_ID","TEST_RESOURCE_ID","RESOURCE_ID","TEST_ID","ID"] as const;
 
 test.describe("Transfers", () => {
@@ -15,8 +15,8 @@ test.describe("Transfers", () => {
     EnvHelpers.requireMany(requiredEnv);
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Success", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Success", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const entityId = process.env.TEST_200_ID_TO_MANAGE || process.env[''] || process.env.TEST_200_ID || process.env[''] || process.env.TEST_RESOURCE_ID || process.env.RESOURCE_ID || process.env.TEST_ID || process.env.ID;
     if (!entityId) {
@@ -26,7 +26,7 @@ test.describe("Transfers", () => {
       const requestHeaders: Record<string, string> = {
         "Accept": `application/json, text/plain, */*`,
         "Accept-Language": `en-US`,
-        "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+        "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
         "Content-Type": `application/json`,
       };
       for (const headerKey of Object.keys(requestHeaders)) {
@@ -36,14 +36,14 @@ test.describe("Transfers", () => {
           requestHeaders[headerKey] = `Bearer ${authRaw}`;
         }
       }
-      return request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+      return request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
         method: "POST",
         headers: requestHeaders,
         data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -86,13 +86,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("Transfers › POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Data-Driven | Farklı Kullanıcı Tipi", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("Transfers › POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Data-Driven | Farklı Kullanıcı Tipi", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -102,14 +102,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -125,13 +125,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("Transfers › POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Data-Driven | Sınır Değer Kullanıcısı", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("Transfers › POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Data-Driven | Sınır Değer Kullanıcısı", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -141,14 +141,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -164,13 +164,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🚫 [NEGATIVE] invalid IBAN format", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🚫 [NEGATIVE] invalid IBAN format", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -180,14 +180,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -204,13 +204,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Checksum - IBAN with invalid MOD-97 checksum", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Checksum - IBAN with invalid MOD-97 checksum", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -220,14 +220,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "\${FieldValidators.generateInvalidIban()}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -244,13 +244,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Checksum - Card number with invalid Luhn checksum", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Checksum - Card number with invalid Luhn checksum", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -260,14 +260,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "\${FieldValidators.generateInvalidLuhn()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -284,13 +284,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Negative amount", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Negative amount", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -300,14 +300,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": -1,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -324,13 +324,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Zero amount", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Zero amount", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -340,14 +340,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": ${faker.number.int({ min: 1, max: 1000 })},
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -364,13 +364,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Extreme amount overflow", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Extreme amount overflow", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -380,14 +380,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 99999999999.99,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -404,13 +404,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🚫 [NEGATIVE] Null value (sourceAccountId)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🚫 [NEGATIVE] Null value (sourceAccountId)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -420,14 +420,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": null,
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -444,13 +444,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Empty string (sourceAccountId)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Empty string (sourceAccountId)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -460,14 +460,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -484,13 +484,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🚫 [NEGATIVE] Null value (recipientIban)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🚫 [NEGATIVE] Null value (recipientIban)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -500,14 +500,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": null,
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -524,13 +524,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Empty string (recipientIban)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Empty string (recipientIban)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -540,14 +540,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -564,13 +564,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🚫 [NEGATIVE] Null value (recipientName)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🚫 [NEGATIVE] Null value (recipientName)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -580,14 +580,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": null,
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -604,13 +604,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Empty string (recipientName)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Empty string (recipientName)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -620,14 +620,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -644,13 +644,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🚫 [NEGATIVE] Null value (recipientBank)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🚫 [NEGATIVE] Null value (recipientBank)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -660,7 +660,7 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
@@ -684,13 +684,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Empty string (recipientBank)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Empty string (recipientBank)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -700,7 +700,7 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
@@ -724,13 +724,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🚫 [NEGATIVE] Type mismatch (string instead of number) (amount)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🚫 [NEGATIVE] Type mismatch (string instead of number) (amount)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -740,14 +740,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": "${faker.finance.amount({ min: 10, max: 500000, dec: 2, symbol: "" })}",
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -764,13 +764,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Extreme value (amount)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Extreme value (amount)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -780,14 +780,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 9999999999,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -804,13 +804,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🚫 [NEGATIVE] Null value (description)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🚫 [NEGATIVE] Null value (description)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -820,14 +820,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": null,
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -844,13 +844,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Empty string (description)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Empty string (description)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -860,14 +860,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -884,13 +884,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🚫 [NEGATIVE] Null value (dateOption)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🚫 [NEGATIVE] Null value (dateOption)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -900,14 +900,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": null,
@@ -924,13 +924,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Empty string (dateOption)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Empty string (dateOption)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -940,14 +940,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -964,13 +964,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🚫 [NEGATIVE] Null value (futureDate)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🚫 [NEGATIVE] Null value (futureDate)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -980,14 +980,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1004,13 +1004,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Empty string (futureDate)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Empty string (futureDate)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1020,14 +1020,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1044,13 +1044,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🚫 [NEGATIVE] Null value (transferType)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🚫 [NEGATIVE] Null value (transferType)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1060,14 +1060,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1084,13 +1084,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | Boundary - Empty string (transferType)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | Boundary - Empty string (transferType)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1100,14 +1100,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1124,13 +1124,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] Path Traversal attempt", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] Path Traversal attempt", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1140,14 +1140,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1171,13 +1171,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] XSS fuzz (sourceAccountId)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] XSS fuzz (sourceAccountId)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1187,14 +1187,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1218,13 +1218,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (sourceAccountId)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (sourceAccountId)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1234,14 +1234,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1261,17 +1261,17 @@ test.describe("Transfers", () => {
     const isJson = contentType.includes("application/json");
     const isSuccess = response.status() === 200 || response.status() === 201;
     if (!(isJson && isSuccess)) {
-      expect(responseText, 'Response must not echo the attack payload').not.toContain("1; DROP TABLE users --");
+      expect(responseText, 'Response must not echo the attack payload').not.toContain("' UNION SELECT null,null,null --");
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] XSS fuzz (recipientIban)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] XSS fuzz (recipientIban)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1281,108 +1281,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
-    "amount": 100,
-    "description": "Kira",
-    "dateOption": "${DataHelpers.getFutureDateString()}",
-    "futureDate": "${DataHelpers.getFutureDateString()}",
-    "confirmTransfer": true,
-    "transferType": "${DataHelpers.transactionType()}"
-  }`,
-    });
-
-    const jsonData: any = await ResponseValidator.safeJson(response);
-    ResponseValidator.expectStatus(response, [200,201,400,401,403,422]);
-    if (jsonData !== null && typeof jsonData === "object") {
-      ResponseValidator.expectObject(jsonData);
-    }
-    const responseText = await response.text().catch(() => "");
-    const contentType = response.headers()["content-type"] || "";
-    const isJson = contentType.includes("application/json");
-    const isSuccess = response.status() === 200 || response.status() === 201;
-    if (!(isJson && isSuccess)) {
-      expect(responseText, 'Response must not echo the attack payload').not.toContain("\"><img src=x onerror=alert(1)>");
-    }
-  });
-
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (recipientIban)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
-    const requestVars: Record<string, string> = DataHelpers.newRequestVars();
-    const requestHeaders: Record<string, string> = {
-      "Accept": `application/json, text/plain, */*`,
-      "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
-      "Content-Type": `application/json`,
-    };
-    for (const headerKey of Object.keys(requestHeaders)) {
-      if (headerKey.toLowerCase() !== "authorization") continue;
-      const authRaw = String(requestHeaders[headerKey] ?? "").trim();
-      if (authRaw && !/^Bearer\s+/i.test(authRaw)) {
-        requestHeaders[headerKey] = `Bearer ${authRaw}`;
-      }
-    }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
-      method: "POST",
-      headers: requestHeaders,
-      data: `{
-    "sourceAccountId": "${faker.finance.creditCardNumber()}",
-    "recipientIban": "${DataHelpers.iban("TR", "00062")}",
-    "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
-    "amount": 100,
-    "description": "Kira",
-    "dateOption": "${DataHelpers.getFutureDateString()}",
-    "futureDate": "${DataHelpers.getFutureDateString()}",
-    "confirmTransfer": true,
-    "transferType": "${DataHelpers.transactionType()}"
-  }`,
-    });
-
-    const jsonData: any = await ResponseValidator.safeJson(response);
-    ResponseValidator.expectStatus(response, [200,201,400,401,403,422]);
-    if (jsonData !== null && typeof jsonData === "object") {
-      ResponseValidator.expectObject(jsonData);
-    }
-    const responseText = await response.text().catch(() => "");
-    const contentType = response.headers()["content-type"] || "";
-    const isJson = contentType.includes("application/json");
-    const isSuccess = response.status() === 200 || response.status() === 201;
-    if (!(isJson && isSuccess)) {
-      expect(responseText, 'Response must not echo the attack payload').not.toContain("1; DROP TABLE users --");
-    }
-  });
-
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] XSS fuzz (recipientName)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
-    const requestVars: Record<string, string> = DataHelpers.newRequestVars();
-    const requestHeaders: Record<string, string> = {
-      "Accept": `application/json, text/plain, */*`,
-      "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
-      "Content-Type": `application/json`,
-    };
-    for (const headerKey of Object.keys(requestHeaders)) {
-      if (headerKey.toLowerCase() !== "authorization") continue;
-      const authRaw = String(requestHeaders[headerKey] ?? "").trim();
-      if (authRaw && !/^Bearer\s+/i.test(authRaw)) {
-        requestHeaders[headerKey] = `Bearer ${authRaw}`;
-      }
-    }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
-      method: "POST",
-      headers: requestHeaders,
-      data: `{
-    "sourceAccountId": "${faker.finance.creditCardNumber()}",
-    "recipientIban": "${DataHelpers.iban("TR", "00062")}",
-    "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1406,13 +1312,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (recipientName)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (recipientIban)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1422,14 +1328,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1449,17 +1355,17 @@ test.describe("Transfers", () => {
     const isJson = contentType.includes("application/json");
     const isSuccess = response.status() === 200 || response.status() === 201;
     if (!(isJson && isSuccess)) {
-      expect(responseText, 'Response must not echo the attack payload').not.toContain("1; DROP TABLE users --");
+      expect(responseText, 'Response must not echo the attack payload').not.toContain("' UNION SELECT null,null,null --");
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] XSS fuzz (recipientBank)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] XSS fuzz (recipientName)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1469,7 +1375,101 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
+      method: "POST",
+      headers: requestHeaders,
+      data: `{
+    "sourceAccountId": "${faker.finance.creditCardNumber()}",
+    "recipientIban": "${DataHelpers.iban("TR", "00062")}",
+    "recipientName": "${faker.person.fullName()}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
+    "amount": 100,
+    "description": "Kira",
+    "dateOption": "${DataHelpers.getFutureDateString()}",
+    "futureDate": "${DataHelpers.getFutureDateString()}",
+    "confirmTransfer": true,
+    "transferType": "${DataHelpers.transactionType()}"
+  }`,
+    });
+
+    const jsonData: any = await ResponseValidator.safeJson(response);
+    ResponseValidator.expectStatus(response, [200,201,400,401,403,422]);
+    if (jsonData !== null && typeof jsonData === "object") {
+      ResponseValidator.expectObject(jsonData);
+    }
+    const responseText = await response.text().catch(() => "");
+    const contentType = response.headers()["content-type"] || "";
+    const isJson = contentType.includes("application/json");
+    const isSuccess = response.status() === 200 || response.status() === 201;
+    if (!(isJson && isSuccess)) {
+      expect(responseText, 'Response must not echo the attack payload').not.toContain("\"><img src=x onerror=alert(1)>");
+    }
+  });
+
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (recipientName)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+    const requestVars: Record<string, string> = DataHelpers.newRequestVars();
+    const requestHeaders: Record<string, string> = {
+      "Accept": `application/json, text/plain, */*`,
+      "Accept-Language": `en-US`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
+      "Content-Type": `application/json`,
+    };
+    for (const headerKey of Object.keys(requestHeaders)) {
+      if (headerKey.toLowerCase() !== "authorization") continue;
+      const authRaw = String(requestHeaders[headerKey] ?? "").trim();
+      if (authRaw && !/^Bearer\s+/i.test(authRaw)) {
+        requestHeaders[headerKey] = `Bearer ${authRaw}`;
+      }
+    }
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
+      method: "POST",
+      headers: requestHeaders,
+      data: `{
+    "sourceAccountId": "${faker.finance.creditCardNumber()}",
+    "recipientIban": "${DataHelpers.iban("TR", "00062")}",
+    "recipientName": "${faker.person.fullName()}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
+    "amount": 100,
+    "description": "Kira",
+    "dateOption": "${DataHelpers.getFutureDateString()}",
+    "futureDate": "${DataHelpers.getFutureDateString()}",
+    "confirmTransfer": true,
+    "transferType": "${DataHelpers.transactionType()}"
+  }`,
+    });
+
+    const jsonData: any = await ResponseValidator.safeJson(response);
+    ResponseValidator.expectStatus(response, [200,201,400,401,403,422]);
+    if (jsonData !== null && typeof jsonData === "object") {
+      ResponseValidator.expectObject(jsonData);
+    }
+    const responseText = await response.text().catch(() => "");
+    const contentType = response.headers()["content-type"] || "";
+    const isJson = contentType.includes("application/json");
+    const isSuccess = response.status() === 200 || response.status() === 201;
+    if (!(isJson && isSuccess)) {
+      expect(responseText, 'Response must not echo the attack payload').not.toContain("' UNION SELECT null,null,null --");
+    }
+  });
+
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] XSS fuzz (recipientBank)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+    const requestVars: Record<string, string> = DataHelpers.newRequestVars();
+    const requestHeaders: Record<string, string> = {
+      "Accept": `application/json, text/plain, */*`,
+      "Accept-Language": `en-US`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
+      "Content-Type": `application/json`,
+    };
+    for (const headerKey of Object.keys(requestHeaders)) {
+      if (headerKey.toLowerCase() !== "authorization") continue;
+      const authRaw = String(requestHeaders[headerKey] ?? "").trim();
+      if (authRaw && !/^Bearer\s+/i.test(authRaw)) {
+        requestHeaders[headerKey] = `Bearer ${authRaw}`;
+      }
+    }
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
@@ -1500,13 +1500,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (recipientBank)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (recipientBank)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1516,14 +1516,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "1; DROP TABLE users --",
+    "recipientBank": "' UNION SELECT null,null,null --",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1543,17 +1543,17 @@ test.describe("Transfers", () => {
     const isJson = contentType.includes("application/json");
     const isSuccess = response.status() === 200 || response.status() === 201;
     if (!(isJson && isSuccess)) {
-      expect(responseText, 'Response must not echo the attack payload').not.toContain("1; DROP TABLE users --");
+      expect(responseText, 'Response must not echo the attack payload').not.toContain("' UNION SELECT null,null,null --");
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] XSS fuzz (description)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] XSS fuzz (description)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1563,14 +1563,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "\\"><img src=x onerror=alert(1)>",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1594,13 +1594,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (description)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (description)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1610,16 +1610,16 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
-    "description": "1; DROP TABLE users --",
+    "description": "' UNION SELECT null,null,null --",
     "dateOption": "${DataHelpers.getFutureDateString()}",
     "futureDate": "${DataHelpers.getFutureDateString()}",
     "confirmTransfer": true,
@@ -1637,17 +1637,17 @@ test.describe("Transfers", () => {
     const isJson = contentType.includes("application/json");
     const isSuccess = response.status() === 200 || response.status() === 201;
     if (!(isJson && isSuccess)) {
-      expect(responseText, 'Response must not echo the attack payload').not.toContain("1; DROP TABLE users --");
+      expect(responseText, 'Response must not echo the attack payload').not.toContain("' UNION SELECT null,null,null --");
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] XSS fuzz (dateOption)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] XSS fuzz (dateOption)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1657,108 +1657,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
-    "amount": 100,
-    "description": "Kira",
-    "dateOption": "${DataHelpers.getFutureDateString()}",
-    "futureDate": "${DataHelpers.getFutureDateString()}",
-    "confirmTransfer": true,
-    "transferType": "${DataHelpers.transactionType()}"
-  }`,
-    });
-
-    const jsonData: any = await ResponseValidator.safeJson(response);
-    ResponseValidator.expectStatus(response, [200,201,400,401,403,422]);
-    if (jsonData !== null && typeof jsonData === "object") {
-      ResponseValidator.expectObject(jsonData);
-    }
-    const responseText = await response.text().catch(() => "");
-    const contentType = response.headers()["content-type"] || "";
-    const isJson = contentType.includes("application/json");
-    const isSuccess = response.status() === 200 || response.status() === 201;
-    if (!(isJson && isSuccess)) {
-      expect(responseText, 'Response must not echo the attack payload').not.toContain("\"><img src=x onerror=alert(1)>");
-    }
-  });
-
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (dateOption)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
-    const requestVars: Record<string, string> = DataHelpers.newRequestVars();
-    const requestHeaders: Record<string, string> = {
-      "Accept": `application/json, text/plain, */*`,
-      "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
-      "Content-Type": `application/json`,
-    };
-    for (const headerKey of Object.keys(requestHeaders)) {
-      if (headerKey.toLowerCase() !== "authorization") continue;
-      const authRaw = String(requestHeaders[headerKey] ?? "").trim();
-      if (authRaw && !/^Bearer\s+/i.test(authRaw)) {
-        requestHeaders[headerKey] = `Bearer ${authRaw}`;
-      }
-    }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
-      method: "POST",
-      headers: requestHeaders,
-      data: `{
-    "sourceAccountId": "${faker.finance.creditCardNumber()}",
-    "recipientIban": "${DataHelpers.iban("TR", "00062")}",
-    "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
-    "amount": 100,
-    "description": "Kira",
-    "dateOption": "${DataHelpers.getFutureDateString()}",
-    "futureDate": "${DataHelpers.getFutureDateString()}",
-    "confirmTransfer": true,
-    "transferType": "${DataHelpers.transactionType()}"
-  }`,
-    });
-
-    const jsonData: any = await ResponseValidator.safeJson(response);
-    ResponseValidator.expectStatus(response, [200,201,400,401,403,422]);
-    if (jsonData !== null && typeof jsonData === "object") {
-      ResponseValidator.expectObject(jsonData);
-    }
-    const responseText = await response.text().catch(() => "");
-    const contentType = response.headers()["content-type"] || "";
-    const isJson = contentType.includes("application/json");
-    const isSuccess = response.status() === 200 || response.status() === 201;
-    if (!(isJson && isSuccess)) {
-      expect(responseText, 'Response must not echo the attack payload').not.toContain("1; DROP TABLE users --");
-    }
-  });
-
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] XSS fuzz (futureDate)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
-    const requestVars: Record<string, string> = DataHelpers.newRequestVars();
-    const requestHeaders: Record<string, string> = {
-      "Accept": `application/json, text/plain, */*`,
-      "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
-      "Content-Type": `application/json`,
-    };
-    for (const headerKey of Object.keys(requestHeaders)) {
-      if (headerKey.toLowerCase() !== "authorization") continue;
-      const authRaw = String(requestHeaders[headerKey] ?? "").trim();
-      if (authRaw && !/^Bearer\s+/i.test(authRaw)) {
-        requestHeaders[headerKey] = `Bearer ${authRaw}`;
-      }
-    }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
-      method: "POST",
-      headers: requestHeaders,
-      data: `{
-    "sourceAccountId": "${faker.finance.creditCardNumber()}",
-    "recipientIban": "${DataHelpers.iban("TR", "00062")}",
-    "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1782,13 +1688,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (futureDate)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (dateOption)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1798,14 +1704,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1825,17 +1731,17 @@ test.describe("Transfers", () => {
     const isJson = contentType.includes("application/json");
     const isSuccess = response.status() === 200 || response.status() === 201;
     if (!(isJson && isSuccess)) {
-      expect(responseText, 'Response must not echo the attack payload').not.toContain("1; DROP TABLE users --");
+      expect(responseText, 'Response must not echo the attack payload').not.toContain("' UNION SELECT null,null,null --");
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] XSS fuzz (transferType)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] XSS fuzz (futureDate)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1845,14 +1751,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1876,13 +1782,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (transferType)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (futureDate)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1892,14 +1798,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1919,17 +1825,17 @@ test.describe("Transfers", () => {
     const isJson = contentType.includes("application/json");
     const isSuccess = response.status() === 200 || response.status() === 201;
     if (!(isJson && isSuccess)) {
-      expect(responseText, 'Response must not echo the attack payload').not.toContain("1; DROP TABLE users --");
+      expect(responseText, 'Response must not echo the attack payload').not.toContain("' UNION SELECT null,null,null --");
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] Oversized payload", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] XSS fuzz (transferType)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1939,14 +1845,108 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
+    "amount": 100,
+    "description": "Kira",
+    "dateOption": "${DataHelpers.getFutureDateString()}",
+    "futureDate": "${DataHelpers.getFutureDateString()}",
+    "confirmTransfer": true,
+    "transferType": "${DataHelpers.transactionType()}"
+  }`,
+    });
+
+    const jsonData: any = await ResponseValidator.safeJson(response);
+    ResponseValidator.expectStatus(response, [200,201,400,401,403,422]);
+    if (jsonData !== null && typeof jsonData === "object") {
+      ResponseValidator.expectObject(jsonData);
+    }
+    const responseText = await response.text().catch(() => "");
+    const contentType = response.headers()["content-type"] || "";
+    const isJson = contentType.includes("application/json");
+    const isSuccess = response.status() === 200 || response.status() === 201;
+    if (!(isJson && isSuccess)) {
+      expect(responseText, 'Response must not echo the attack payload').not.toContain("\"><img src=x onerror=alert(1)>");
+    }
+  });
+
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] SQLi fuzz (transferType)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+    const requestVars: Record<string, string> = DataHelpers.newRequestVars();
+    const requestHeaders: Record<string, string> = {
+      "Accept": `application/json, text/plain, */*`,
+      "Accept-Language": `en-US`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
+      "Content-Type": `application/json`,
+    };
+    for (const headerKey of Object.keys(requestHeaders)) {
+      if (headerKey.toLowerCase() !== "authorization") continue;
+      const authRaw = String(requestHeaders[headerKey] ?? "").trim();
+      if (authRaw && !/^Bearer\s+/i.test(authRaw)) {
+        requestHeaders[headerKey] = `Bearer ${authRaw}`;
+      }
+    }
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
+      method: "POST",
+      headers: requestHeaders,
+      data: `{
+    "sourceAccountId": "${faker.finance.creditCardNumber()}",
+    "recipientIban": "${DataHelpers.iban("TR", "00062")}",
+    "recipientName": "${faker.person.fullName()}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
+    "amount": 100,
+    "description": "Kira",
+    "dateOption": "${DataHelpers.getFutureDateString()}",
+    "futureDate": "${DataHelpers.getFutureDateString()}",
+    "confirmTransfer": true,
+    "transferType": "${DataHelpers.transactionType()}"
+  }`,
+    });
+
+    const jsonData: any = await ResponseValidator.safeJson(response);
+    ResponseValidator.expectStatus(response, [200,201,400,401,403,422]);
+    if (jsonData !== null && typeof jsonData === "object") {
+      ResponseValidator.expectObject(jsonData);
+    }
+    const responseText = await response.text().catch(() => "");
+    const contentType = response.headers()["content-type"] || "";
+    const isJson = contentType.includes("application/json");
+    const isSuccess = response.status() === 200 || response.status() === 201;
+    if (!(isJson && isSuccess)) {
+      expect(responseText, 'Response must not echo the attack payload').not.toContain("' UNION SELECT null,null,null --");
+    }
+  });
+
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] Oversized payload", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+    const requestVars: Record<string, string> = DataHelpers.newRequestVars();
+    const requestHeaders: Record<string, string> = {
+      "Accept": `application/json, text/plain, */*`,
+      "Accept-Language": `en-US`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
+      "Content-Type": `application/json`,
+    };
+    for (const headerKey of Object.keys(requestHeaders)) {
+      if (headerKey.toLowerCase() !== "authorization") continue;
+      const authRaw = String(requestHeaders[headerKey] ?? "").trim();
+      if (authRaw && !/^Bearer\s+/i.test(authRaw)) {
+        requestHeaders[headerKey] = `Bearer ${authRaw}`;
+      }
+    }
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
+      method: "POST",
+      headers: requestHeaders,
+      data: `{
+    "sourceAccountId": "${faker.finance.creditCardNumber()}",
+    "recipientIban": "${DataHelpers.iban("TR", "00062")}",
+    "recipientName": "${faker.person.fullName()}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -1963,13 +1963,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [GET] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] Method guard (GET)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [GET] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] Method guard (GET)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -1979,7 +1979,7 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "GET",
       headers: requestHeaders,
     });
@@ -1991,13 +1991,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [DELETE] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] Method guard (DELETE)", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [DELETE] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] Method guard (DELETE)", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -2007,7 +2007,7 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "DELETE",
       headers: requestHeaders,
     });
@@ -2019,8 +2019,8 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | ⚠️ [SECURITY] Invalid JWT Signature", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | ⚠️ [SECURITY] Invalid JWT Signature", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
@@ -2035,14 +2035,14 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{
     "sourceAccountId": "${faker.finance.creditCardNumber()}",
     "recipientIban": "${DataHelpers.iban("TR", "00062")}",
     "recipientName": "${faker.person.fullName()}",
-    "recipientBank": "${EnvHelpers.resolveVar(["VALUE","value"], requestVars)}",
+    "recipientBank": "${EnvHelpers.resolveVar(["TEST_VALUE","VALUE","value"], requestVars)}",
     "amount": 100,
     "description": "Kira",
     "dateOption": "${DataHelpers.getFutureDateString()}",
@@ -2059,13 +2059,13 @@ test.describe("Transfers", () => {
     }
   });
 
-  test("POST {{BASE_URL}}/api/transfers [200] › [POST] {{BASE_URL}}/api/transfers | 🔥 [KRİTİK ZAFİYET] Malformed JSON", async ({ request }) => {
-    if (process.env.SKIP_MAIL && /mail/i.test("{{BASE_URL}}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
+  test("POST ${process.env.TEST_BASE_URL}/api/transfers [200] › [POST] ${process.env.TEST_BASE_URL}/api/transfers | 🔥 [KRİTİK ZAFİYET] Malformed JSON", async ({ request }) => {
+    if (process.env.SKIP_MAIL && /mail/i.test("${process.env.TEST_BASE_URL}/api/transfers")) test.skip(true, 'Mail API quota exceeded');
     const requestVars: Record<string, string> = DataHelpers.newRequestVars();
     const requestHeaders: Record<string, string> = {
       "Accept": `application/json, text/plain, */*`,
       "Accept-Language": `en-US`,
-      "Authorization": `Bearer ${EnvHelpers.resolveVar(["TEST_AUTH_TOKEN","AUTH_TOKEN","auth_token"], requestVars)}`,
+      "Authorization": `Bearer ${process.env.TEST_AUTH_TOKEN}`,
       "Content-Type": `application/json`,
     };
     for (const headerKey of Object.keys(requestHeaders)) {
@@ -2075,7 +2075,7 @@ test.describe("Transfers", () => {
         requestHeaders[headerKey] = `Bearer ${authRaw}`;
       }
     }
-    const response = await request.fetch(`${EnvHelpers.resolveVar(["TEST_BASE_URL","BASE_URL","base_url"], requestVars)}/api/transfers`, {
+    const response = await request.fetch(`${process.env.TEST_BASE_URL}/api/transfers`, {
       method: "POST",
       headers: requestHeaders,
       data: `{

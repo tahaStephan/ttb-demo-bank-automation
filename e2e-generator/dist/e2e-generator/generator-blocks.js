@@ -65,6 +65,19 @@ const ENTITY_ID_FALLBACK_ENV_CANDIDATES = [
     "ID",
 ];
 const ENTITY_ID_SENTINEL = "__ENTITY_ID__";
+// [DUP-01 FIX] 3 kez kopyalanan closure tek bir saf fonksiyona dönüştürüldü 🚀
+function cleanPath(u) {
+    try {
+        if (u.startsWith('http')) {
+            const parsed = new URL(u);
+            return parsed.pathname + parsed.search;
+        }
+        return u.replace(/^https?:\/\/[^/]+/, '') || '/';
+    }
+    catch {
+        return u.replace(/^https?:\/\/[^/]+/, '') || '/';
+    }
+}
 function isPathParameterSegment(segment) {
     const value = String(segment ?? '').trim();
     if (!value)
@@ -89,13 +102,22 @@ function inferEntityContextKey(url, requestName) {
     // For /api/hotel-reservations → prefer "reservations" (last) over "hotel".
     const meaningfulTokens = tokens.filter((t) => t.length > 2 && !ENTITY_CONTEXT_STOP_WORDS.includes(t));
     // Pick the LAST meaningful token (closest to the resource noun in REST paths)
-    const best = meaningfulTokens.length > 0
+    let best = meaningfulTokens.length > 0
         ? meaningfulTokens[meaningfulTokens.length - 1]
         : null;
     if (!best)
         return null;
+    best = best.toLowerCase();
+    // Sonu 'ss', 'us', 'is', 'es' (address, status, business, species) ile biten tekilleri koru
+    if (/(ss|us|is|es)$/i.test(best))
+        return best;
+    // Çoğul kuralları
+    if (best.endsWith('ies'))
+        return best.slice(0, -3) + 'y'; // categories -> category
+    if (best.endsWith('ves'))
+        return best.slice(0, -3) + 'f'; // leaves -> leaf
     if (best.endsWith('s') && best.length > 3)
-        return best.slice(0, -1);
+        return best.slice(0, -1); // devices -> device
     return best;
 }
 function extractTemplateVarName(rawValue) {
@@ -311,6 +333,10 @@ function buildAutoNegativeTestBlocks({ item, prefixLabels, requestName, method, 
         const tcknPaths = (0, generator_utils_1.collectMatchingKeyPaths)(parsedBody, config_2.TCKN_KEY_PATTERN);
         const ibanPaths = (0, generator_utils_1.collectMatchingKeyPaths)(parsedBody, config_2.IBAN_KEY_PATTERN);
         const taxPaths = (0, generator_utils_1.collectMatchingKeyPaths)(parsedBody, config_2.TAX_KEY_PATTERN);
+        const vknPaths = taxPaths.filter(path => {
+            const lastSegment = String(path[path.length - 1]).toLowerCase();
+            return lastSegment.includes('vkn');
+        });
         const idOrUuidPaths = (0, generator_utils_1.collectMatchingKeyPaths)(parsedBody, config_2.ID_OR_UUID_KEY_PATTERN);
         const stringPaths = (0, generator_utils_1.collectStringLeafPaths)(parsedBody);
         if (emailPaths.length > 0) {
@@ -390,7 +416,6 @@ function buildAutoNegativeTestBlocks({ item, prefixLabels, requestName, method, 
                 softValidationAssert: isSoftValidation ? { field: softField, expectedValue: false } : null,
             });
         }
-        const vknPaths = (0, generator_utils_1.collectMatchingKeyPaths)(parsedBody, config_2.TAX_KEY_PATTERN);
         if (vknPaths.length > 0) {
             scenarios.push({
                 pathSegments: vknPaths[0],
@@ -481,9 +506,15 @@ function buildAutoNegativeTestBlocks({ item, prefixLabels, requestName, method, 
                 const properties = (schemaNode.properties && typeof schemaNode.properties === 'object' && !Array.isArray(schemaNode.properties))
                     ? schemaNode.properties
                     : null;
-                if ((nodeType === 'object' || (!nodeType && properties)) && properties) {
-                    for (const [propertyKey, propertySchema] of Object.entries(properties)) {
+                if (nodeType === 'object' || (!nodeType && properties)) {
+                    // Properties varsa dön, yoksa boş obje varsayarak crash'i önle ve işlevselliği koru
+                    const propsToIterate = properties ?? {};
+                    for (const [propertyKey, propertySchema] of Object.entries(propsToIterate)) {
                         visitSwaggerSchema(propertySchema, [...pathSegments, propertyKey]);
+                    }
+                    // Edge Case: properties yok ama additionalProperties şeması varsa onu da ziyaret et!
+                    if (schemaNode.additionalProperties && typeof schemaNode.additionalProperties === 'object') {
+                        visitSwaggerSchema(schemaNode.additionalProperties, [...pathSegments, '*']);
                     }
                     return;
                 }
@@ -765,18 +796,6 @@ function buildTestBlock(item, prefixLabels) {
     const retryNotFoundStatuses = entityOverride.needsEntityId
         ? [200, 400, 404]
         : config_1.STATUS_CODES.retryNotFound;
-    const cleanPath = (u) => {
-        try {
-            if (u.startsWith('http')) {
-                const parsed = new URL(u);
-                return parsed.pathname + parsed.search;
-            }
-            return u.replace(/^https?:\/\/[^/]+/, '') || '/';
-        }
-        catch {
-            return u.replace(/^https?:\/\/[^/]+/, '') || '/';
-        }
-    };
     const testTitle = `${requestName} › [${method.toUpperCase()}] ${cleanPath(url)} | Success`;
     const lines = [];
     lines.push(`test(${JSON.stringify(testTitle)}, async ({ request }) => {`);
@@ -936,18 +955,6 @@ function buildSmartDeleteTestBlock(item, prefixLabels) {
         if (detectedKey)
             idFieldName = detectedKey;
     }
-    const cleanPath = (u) => {
-        try {
-            if (u.startsWith('http')) {
-                const parsed = new URL(u);
-                return parsed.pathname + parsed.search;
-            }
-            return u.replace(/^https?:\/\/[^/]+/, '') || '/';
-        }
-        catch {
-            return u.replace(/^https?:\/\/[^/]+/, '') || '/';
-        }
-    };
     const testTitle = `${requestName} › [${method.toUpperCase()}] ${cleanPath(url)} | Success | Smart Chain`;
     const lines = [];
     lines.push(`test(${JSON.stringify(testTitle)}, async ({ request }) => {`);
@@ -985,8 +992,7 @@ function buildSmartDeleteTestBlock(item, prefixLabels) {
     lines.push('    return null;');
     lines.push('  })();');
     lines.push('  if (!createResponse.ok() || !freshId) {');
-    lines.push('    console.warn("[SMART-DELETE] Rezervasyon oluşturulamadı veya ID alanı bulunamadı, test atlanıyor.", { status: createResponse.status(), body: createBody });');
-    lines.push('    return;');
+    lines.push('    throw new Error("[SMART-DELETE BAŞARISIZ] Kaynak oluşturulamadığı için silme testi koşulamadı. Create Status: " + createResponse.status());');
     lines.push('  }');
     lines.push('  // 2. Adım: Oluşturulan ID\'yi sil');
     lines.push('  const requestHeaders: Record<string, string> = {');
@@ -1023,18 +1029,6 @@ function buildFakerVariantTestBlock(item, prefixLabels, variantIndex) {
     const normalizedBody = entityOverride.body;
     const variantLabels = ['Farklı Kullanıcı Tipi', 'Sınır Değer Kullanıcısı'];
     const variantLabel = variantLabels[variantIndex - 1] ?? `Varyant ${variantIndex}`;
-    const cleanPath = (u) => {
-        try {
-            if (u.startsWith('http')) {
-                const parsed = new URL(u);
-                return parsed.pathname + parsed.search;
-            }
-            return u.replace(/^https?:\/\/[^/]+/, '') || '/';
-        }
-        catch {
-            return u.replace(/^https?:\/\/[^/]+/, '') || '/';
-        }
-    };
     const testTitle = `${[...prefixLabels, requestName].join(' › ')} › [${method.toUpperCase()}] ${cleanPath(url)} | Data-Driven | ${variantLabel}`;
     const lines = [];
     lines.push(`test(${JSON.stringify(testTitle)}, async ({ request }) => {`);

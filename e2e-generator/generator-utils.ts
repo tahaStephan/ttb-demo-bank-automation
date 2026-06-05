@@ -253,8 +253,11 @@ export function buildNegativeRequestBlock({
 		const isAuthRequest = /\/(login|auth\/token|signin)/i.test(url)
 		if (isAuthRequest && !isMalformedCrashTest && bodyTemplate.includes('__DUMMY_AUTH_USERNAME__')) {
 			lines.push('    data: {')
-			lines.push(`      "username": process.env.TEST_USERNAME || '${TEST_DATA_CONFIG.dummyCredentials.username}',`)
-			lines.push(`      "password": process.env.TEST_PASSWORD || '${TEST_DATA_CONFIG.dummyCredentials.password}'`)
+			const defaultUser = TEST_DATA_CONFIG.dummyCredentials.username || 'dummy_user';
+			const defaultPass = TEST_DATA_CONFIG.dummyCredentials.password || 'dummy_pass';
+			
+			lines.push(`      "username": process.env.TEST_USERNAME || '${defaultUser}',`);
+			lines.push(`      "password": process.env.TEST_PASSWORD || '${defaultPass}'`);
 			lines.push('    },')
 		} else {
 			lines.push(`    data: \`${bodyTemplate}\`,`)

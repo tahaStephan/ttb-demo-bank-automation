@@ -52,6 +52,8 @@ function resolveJsonPointerValue(rootObject, pointer) {
     for (const part of parts) {
         if (!cursor || typeof cursor !== 'object')
             return null;
+        if (!Object.prototype.hasOwnProperty.call(cursor, part))
+            return null;
         cursor = cursor[part];
     }
     return cursor ?? null;
@@ -81,50 +83,64 @@ function mergeSwaggerSchemas(baseSchema, extraSchema) {
     }
     return merged;
 }
+const resolvedSchemasCache = new Map();
 function resolveSwaggerSchemaNode(schemaNode, swaggerData, seenRefs = new Set()) {
+    // Type Guard: schemaNode bir obje değilse derinliğe inmeye gerek yok, dön null'ı!
     if (!schemaNode || typeof schemaNode !== 'object' || Array.isArray(schemaNode)) {
         return null;
     }
-    if (typeof schemaNode.$ref === 'string') {
-        const ref = schemaNode.$ref;
+    // TS'in objeyi tanıması için cast et
+    const node = schemaNode;
+    if (typeof node.$ref === 'string') {
+        const ref = node.$ref;
         if (!ref.startsWith('#/'))
             return null;
-        if (seenRefs.has(ref))
+        if (seenRefs.has(ref)) {
+            // Dairesel referans yakalandı! Sonsuz döngüyü kır.
             return null;
+        }
+        if (resolvedSchemasCache.has(ref)) {
+            // Diamond Pattern Kurtarıcısı: Daha önce çözülmüş devasa şemayı direkt önbellekten getir!
+            return resolvedSchemasCache.get(ref) ?? null;
+        }
         const refValue = resolveJsonPointerValue(swaggerData, ref.slice(2));
         if (!refValue)
             return null;
         seenRefs.add(ref);
         const resolvedRef = resolveSwaggerSchemaNode(refValue, swaggerData, seenRefs);
-        seenRefs.delete(ref);
-        const inlineSchema = { ...schemaNode };
+        seenRefs.delete(ref); // Bu sadece aktif dairesel döngü takibi için silinebilir (Call stack zinciri)
+        // Tamamen çözülmüş temiz şemayı cache'e at ki bir sonraki dallanmada O(1) hızında gelsin!
+        if (resolvedRef) {
+            resolvedSchemasCache.set(ref, resolvedRef);
+        }
+        const inlineSchema = { ...node };
         delete inlineSchema.$ref;
         return mergeSwaggerSchemas(resolvedRef, inlineSchema);
     }
-    if (Array.isArray(schemaNode.allOf) && schemaNode.allOf.length > 0) {
+    if (Array.isArray(node.allOf) && node.allOf.length > 0) {
         let mergedAllOf = {};
-        for (const allOfEntry of schemaNode.allOf) {
+        for (const allOfEntry of node.allOf) {
             mergedAllOf = mergeSwaggerSchemas(mergedAllOf, resolveSwaggerSchemaNode(allOfEntry, swaggerData, seenRefs));
         }
-        const inlineSchema = { ...schemaNode };
+        const inlineSchema = { ...node };
         delete inlineSchema.allOf;
         return mergeSwaggerSchemas(mergedAllOf, inlineSchema);
     }
-    const unionEntries = Array.isArray(schemaNode.oneOf)
-        ? schemaNode.oneOf
-        : Array.isArray(schemaNode.anyOf)
-            ? schemaNode.anyOf
+    const unionEntries = Array.isArray(node.oneOf)
+        ? node.oneOf
+        : Array.isArray(node.anyOf)
+            ? node.anyOf
             : [];
     if (unionEntries.length > 0) {
         const firstResolvedUnion = unionEntries
             .map((entry) => resolveSwaggerSchemaNode(entry, swaggerData, seenRefs))
             .find(Boolean);
-        const inlineSchema = { ...schemaNode };
+        const inlineSchema = { ...node };
         delete inlineSchema.oneOf;
         delete inlineSchema.anyOf;
         return mergeSwaggerSchemas(firstResolvedUnion, inlineSchema);
     }
-    return schemaNode;
+    return node;
 }
 function normalizeSwaggerSchemaNode(schemaNode, swaggerData, seenRefs = new Set()) {
     const resolvedSchema = resolveSwaggerSchemaNode(schemaNode, swaggerData, seenRefs);
@@ -486,6 +502,19 @@ function buildZodValidationBlockFromItem(item, method = '', url = '') {
         return '';
     }
     const swaggerSchemas = getSwaggerSchemasForRequest(exports.swaggerConstraintsLookup, method, url);
-    const swaggerSchema = swaggerSchemas?.responseSchema ?? swaggerSchemas?.requestSchema ?? null;
+    let swaggerSchema = swaggerSchemas?.responseSchema ?? null;
+    if (!swaggerSchema && swaggerSchemas?.requestSchema) {
+        const reqSchema = swaggerSchemas.requestSchema;
+        const sampleKeys = sampleResponse && typeof sampleResponse === 'object' && !Array.isArray(sampleResponse)
+            ? Object.keys(sampleResponse)
+            : [];
+        if (sampleKeys.length > 0) {
+            const schemaProps = reqSchema.properties || {};
+            const matchCount = sampleKeys.filter(k => schemaProps[k]).length;
+            if ((matchCount / sampleKeys.length) >= 0.5) {
+                swaggerSchema = reqSchema;
+            }
+        }
+    }
     return injectZodValidation(sampleResponse, swaggerSchema);
 }
